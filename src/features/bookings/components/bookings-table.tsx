@@ -50,11 +50,6 @@ function ManageAction({ booking, canDelete }: { booking: BookingRow; canDelete: 
 // identities on every render would reset the table's sorting and filters.
 const makeColumns = (canDelete: boolean): ColumnDef<BookingRow>[] => [
   {
-    accessorKey: "reference_code",
-    header: "Ref",
-    cell: ({ row }) => <span className="font-mono text-xs">{row.original.reference_code}</span>,
-  },
-  {
     id: "guest",
     header: "Guest",
     accessorFn: (row) => row.guest_name,
@@ -101,29 +96,6 @@ const makeColumns = (canDelete: boolean): ColumnDef<BookingRow>[] => [
     ),
   },
   {
-    id: "handled_by",
-    header: "Handled by",
-    // Searchable by staff name: "which walk-ins did Dana take?" is the whole
-    // point of showing this column. Portal bookings have no creator — the guest
-    // made them — so they show the channel and, once verified, the verifier.
-    accessorFn: (row) =>
-      `${row.createdByName ?? ""} ${row.verifiedByName ?? ""} ${row.source}`.trim(),
-    cell: ({ row }) => {
-      const b = row.original;
-      return (
-        <div className="flex flex-col">
-          <span className="text-sm">
-            {b.createdByName ?? (b.source === "portal" ? "Guest (online)" : "—")}
-          </span>
-          <span className="text-muted-foreground text-xs">
-            {BOOKING_SOURCE_LABELS[b.source] ?? b.source}
-            {b.verifiedByName ? ` · verified by ${b.verifiedByName}` : ""}
-          </span>
-        </div>
-      );
-    },
-  },
-  {
     accessorKey: "status",
     header: "Status",
     filterFn: includesValue,
@@ -141,9 +113,21 @@ const makeColumns = (canDelete: boolean): ColumnDef<BookingRow>[] => [
       <PaymentStatusBadge status={row.original.payment_status as "unpaid" | "partial" | "paid"} />
     ),
   },
-  // Filter-only: the channel is already spelled out under "Handled by", so a
-  // column of its own would repeat it. Hidden columns still filter.
+  // Filter-only: the channel is shown inside the manage dialog, so a column of
+  // its own would only cost width here. Hidden columns still filter.
   { accessorKey: "source", header: "Channel", filterFn: includesValue },
+  // Search-only. The reference code and the staff who handled a booking are no
+  // longer columns — the row has to fit a phone without the Manage button
+  // sliding off — but both were how staff FOUND a booking ("which walk-ins did
+  // Dana take?", a guest reading their code down the phone). A hidden column
+  // still feeds the global search box, so the lookups survive the columns.
+  { accessorKey: "reference_code", header: "Ref" },
+  {
+    id: "handled_by",
+    header: "Handled by",
+    accessorFn: (row) =>
+      `${row.createdByName ?? ""} ${row.verifiedByName ?? ""} ${row.source}`.trim(),
+  },
   // Also filter-only, and separate from the visible "Room" column above on
   // purpose: that one's accessor is "101 Standard" so the search box matches
   // either the number or the type, which makes it useless as a facet — the
@@ -158,6 +142,18 @@ const makeColumns = (canDelete: boolean): ColumnDef<BookingRow>[] => [
   {
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
+    // Pinned to the right edge so Manage is reachable on a phone without
+    // scrolling the row sideways first. The backgrounds are opaque (a
+    // translucent one would let the scrolled-under cells show through) and
+    // mixed from the same tokens the header row and the row hover use, so the
+    // pinned cell is indistinguishable from an unpinned one until content
+    // actually passes beneath it — which is what the left edge shadow marks.
+    meta: {
+      className:
+        "sticky right-0 z-10 bg-card shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.12)] " +
+        "group-hover:bg-[color-mix(in_oklab,var(--muted)_30%,var(--card))]",
+      headerClassName: "z-20 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]",
+    },
     cell: ({ row }) => <ManageAction booking={row.original} canDelete={canDelete} />,
   },
 ];
@@ -210,7 +206,12 @@ export function BookingsTable({
         { id: "room_label", title: "Room", options: roomOptions },
         { id: "source", title: "Channel", options: CHANNEL_OPTIONS },
       ]}
-      initialColumnVisibility={{ source: false, room_label: false }}
+      initialColumnVisibility={{
+        source: false,
+        room_label: false,
+        reference_code: false,
+        handled_by: false,
+      }}
       emptyMessage="No bookings yet. Create a walk-in to get started."
     />
   );

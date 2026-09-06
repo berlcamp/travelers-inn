@@ -13,6 +13,7 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   type SortingState,
+  type RowData,
   type Table as ReactTableInstance,
   type VisibilityState,
 } from "@tanstack/react-table";
@@ -25,9 +26,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
 import type { FacetedFilterOption } from "./data-table-faceted-filter";
+
+declare module "@tanstack/react-table" {
+  // TanStack types column meta as `unknown` until it is augmented. The two
+  // generics are part of the interface's signature upstream and have to be
+  // repeated even though neither is used here.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
+    /** Extra classes applied to both this column's `<th>` and its `<td>`s. */
+    className?: string;
+    /** Extra classes for this column's `<th>` only — a pinned column needs a
+     *  different (opaque) background in the header row than in the body. */
+    headerClassName?: string;
+  }
+}
 
 export interface DataTableFilterableColumn {
   id: string;
@@ -129,7 +145,11 @@ export function DataTable<TData, TValue>({
                   <TableHead
                     key={header.id}
                     colSpan={header.colSpan}
-                    className="text-muted-foreground h-9 px-3 text-xs font-semibold tracking-wider uppercase"
+                    className={cn(
+                      "text-muted-foreground h-9 px-3 text-xs font-semibold tracking-wider uppercase",
+                      header.column.columnDef.meta?.className,
+                      header.column.columnDef.meta?.headerClassName
+                    )}
                   >
                     {header.isPlaceholder
                       ? null
@@ -153,9 +173,12 @@ export function DataTable<TData, TValue>({
               </TableRow>
             ) : (
               rows.map((row) => (
-                <TableRow key={row.id} className="border-border/40 hover:bg-muted/30">
+                <TableRow key={row.id} className="border-border/40 hover:bg-muted/30 group">
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="px-3 py-2.5">
+                    <TableCell
+                      key={cell.id}
+                      className={cn("px-3 py-2.5", cell.column.columnDef.meta?.className)}
+                    >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}
