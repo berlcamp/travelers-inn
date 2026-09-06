@@ -93,8 +93,13 @@ export function PortalBookingForm({
         excess_person_rate: option.excess_person_rate,
       },
       guestCount,
-      new Date(checkInISO),
-      isOvernight ? new Date(checkOutISO) : null
+      // Zoneless wall-clock strings again, and this runs in the GUEST's
+      // browser — a visitor in another timezone would otherwise price their
+      // stay off a different instant than the inn will bill. fromInnClock
+      // pins both ends to Asia/Manila, matching what the server action sends
+      // to fn_create_booking. See src/lib/inn-time.ts.
+      fromInnClock(checkInISO),
+      isOvernight ? fromInnClock(checkOutISO) : null
     );
   }, [tier, option, guestCount, checkInISO, checkOutISO, isOvernight]);
 

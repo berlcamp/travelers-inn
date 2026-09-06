@@ -12,7 +12,7 @@ import {
 import { peso } from "@/features/bookings/pricing";
 import { SITE_URL } from "@/lib/site";
 import { coverOgImage, fallbackOgImage } from "@/lib/og-image";
-import { innFormatter } from "@/lib/inn-time";
+import { fromInnClock, innFormatter } from "@/lib/inn-time";
 
 type BookSearchParams = { type?: string; checkIn?: string; checkOut?: string };
 
@@ -82,7 +82,9 @@ const dtFmt = innFormatter({
   day: "numeric",
 });
 function fmtDate(local: string) {
-  const d = new Date(local);
+  // `local` is a zoneless wall-clock string off the URL ("2026-09-10T13:00"),
+  // so it has to be read on the INN's clock — see src/lib/inn-time.ts.
+  const d = fromInnClock(local);
   return Number.isNaN(d.getTime()) ? "—" : dtFmt.format(d);
 }
 
@@ -98,9 +100,18 @@ export default async function BookPage({
     return <Unavailable message="That room could not be found. Let's find you another." />;
   }
 
+  // The dates arrive as zoneless wall-clock strings ("2026-09-10T13:00", set
+  // by SearchBar). `new Date()` on those reads them in the PROCESS's zone —
+  // Asia/Manila on a laptop, UTC on the deployed server — so in production this
+  // asked for availability over a window eight hours off the one the guest
+  // picked, and the one the booking is actually written with. A room already
+  // confirmed for that date could come back BOOKABLE: a 2–8pm block doesn't
+  // overlap the shifted 9pm–8pm window, so it vanished from the conflict check.
+  // The portal home page has always used fromInnClock here; this page didn't.
+  // See src/lib/inn-time.ts — no zoneless string goes to `new Date()`.
   const options = await listPortalAvailability(
-    new Date(sp.checkIn).toISOString(),
-    new Date(sp.checkOut).toISOString()
+    fromInnClock(sp.checkIn).toISOString(),
+    fromInnClock(sp.checkOut).toISOString()
   );
   const option = options.find((o) => o.id === roomType.id);
 

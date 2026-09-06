@@ -956,3 +956,32 @@ check_in` from the availability page: both of those are a deliberate
   past dates and checks the guest in is within the hold for its first 24 hours.
   `availability.test.mjs`'s new cases build windows from `Date.now()` for that
   reason. `availability.test.mjs` +5 (13). **267 total** (`npm run test:db`).
+- **The portal's book page asked the wrong eight hours — FIXED** (no
+  migration). Staff: "a room that is out of service, or already confirmed for
+  the date specified on the website, should not be bookable."
+  _Out of service was already right_ — `fn_count_available` has always excluded
+  it, and it is window-independent, so no hour of the day could change it.
+  _"Confirmed on that date" was genuinely broken_, and only in production.
+  `SearchBar` puts zoneless wall-clock strings in the URL
+  (`checkIn=2026-09-10T13:00`). The portal HOME read them with `fromInnClock`;
+  **`(portal)/book/page.tsx` read them with bare `new Date()`** — the exact
+  thing `src/lib/inn-time.ts` exists to forbid. That parses in the PROCESS's
+  zone: Asia/Manila on a laptop (right, which is why it never showed in dev),
+  UTC on the deployed server (eight hours off). So the book page priced
+  availability over 21:00–20:00 instead of 13:00–12:00. Measured on the stack:
+  a confirmed 2–8pm block on 10 Sep leaves the inn's own window at **0
+  available** and the shifted window at **1** — the room advertised as bookable
+  for a date it was already confirmed on. The guest could then pay a deposit
+  and upload proof before `fn_create_booking` (which uses the correct clock)
+  refused them.
+  Fixed by routing both dates and `fmtDate` through `fromInnClock`. Same bug,
+  same line, in `portal-booking-form.tsx`'s price preview — and that one runs
+  in the GUEST's browser, so a visitor in another timezone was previewing a
+  price for a different instant than the inn would bill.
+  _Note the availability gate is in the FORM, not the page_ — the page's
+  comment explains why (gating there would replace the post-booking
+  confirmation screen with "sold out"), so a wrong count reached the guest as a
+  live Book button rather than as a blocked page.
+  `portal.test.mjs` +3 (5), including one that pins the two windows as NOT
+  interchangeable so the distinction can't be quietly lost again.
+  **270 total** (`npm run test:db`).
