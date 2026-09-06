@@ -901,3 +901,58 @@ check_in` from the availability page: both of those are a deliberate
   → **0**. What is left on the critical path is the work itself:
   `fn_create_booking`, then the payment insert and the label lookup in
   parallel.
+- **A room is held until the guest is CHECKED OUT — DONE** (migration
+  `20260906000100`). Staff reported the system "still accepts a booking even
+  when we're fully booked". It did, and it put two guests in one room.
+  _Reproduced_: two 12-hour blocks taken at 20:00, both due out 08:00, both
+  guests `checked_in` and nobody checked out. At 09:00 the rooms are flagged
+  `occupied` and both guests are physically inside — yet
+  `fn_count_available` returned **2** and a walk-in for *now* was accepted
+  straight into room 101, on top of the guest in it.
+  _Cause_: availability was read off the BOOKED WINDOW alone. The instant a
+  stay's check-out time passed, its `checked_in` row stopped blocking the
+  room — but the only thing that actually frees a room is somebody pressing
+  **Check out**. `no_overlap` cannot catch this and never could: the two
+  periods genuinely don't overlap, which is exactly why it sailed through. The
+  constraint answers "can these two BOOKINGS coexist?"; nobody was answering
+  "is anyone still in the room?".
+  _The rule_: a `checked_in` booking whose booked check-out has passed holds
+  its room up to the present moment —
+  `or (b.status = 'checked_in' and upper(b.period) <= now() and upper(b.period)
+> now() - interval '24 hours' and <window start> <= now())`, repeated
+  verbatim in `fn_count_available`, `fn_available_rooms` and
+  `fn_create_booking`'s room-picking loop (the same way the status list already
+  is — **change one, change all three**).
+  _It is deliberately NOT in the exclusion constraint_: an index predicate must
+  be immutable and `now()` is not. That split is honest about what each layer
+  does — the constraint stays the double-booking guarantee over booked windows
+  and is untouched; this is the "somebody is still in there" rule and is
+  time-dependent by nature.
+  _The 24-hour expiry is the important half of the design_, not a detail.
+  Unbounded, one stay nobody ever pressed Check out on would hold its room for
+  the rest of time, and the only symptom would be rooms quietly vanishing from
+  availability with no booking to explain it — a worse bug than the one being
+  fixed and far harder to diagnose. Within a day of due-out a guest is
+  plausibly still there; a week later the row is a forgotten check-out, not an
+  occupant.
+  _Advance reservations are unaffected_ — the hold stops at `now()`, so a
+  portal booking for next Tuesday still goes through while somebody is
+  overstaying today. That is the whole reason it isn't `infinity`.
+  _The named-room path needed its own check_: `p_room_id` inserts directly and
+  leans on `no_overlap`, which is blind to an overstay, so naming the room
+  would otherwise have been a way round the loop. It raises "Room 101 still has
+  a guest in it — check them out before booking it again."
+  _And the auto-assign failure now says WHICH kind of full it is_: when every
+  room is held by an un-checked-out guest the error names them ("Room(s) 101,
+  102 still have guests who have not been checked out"), because "No rooms are
+  free" sent staff hunting for a booking that isn't there — the exact confusion
+  that got this reported as a phantom. A genuinely booked-out date still gets
+  the plain message.
+  _Not keyed off `rooms.status = 'occupied'`_, the other obvious signal:
+  that column is HOUSEKEEPING state and this codebase already ruled it
+  untrustworthy as occupancy (`features/rooms/occupancy.ts` — "a stale value is
+  just a wrong word on a screen"). Occupancy is derived from bookings here too.
+  ⚠️ **Availability is now time-relative**, so a DB test that books with FIXED
+  past dates and checks the guest in is within the hold for its first 24 hours.
+  `availability.test.mjs`'s new cases build windows from `Date.now()` for that
+  reason. `availability.test.mjs` +5 (13). **267 total** (`npm run test:db`).

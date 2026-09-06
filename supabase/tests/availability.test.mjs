@@ -182,6 +182,154 @@ async function main() {
     assert.ok(roomsErr, "fn_available_rooms must stay off the anon grant");
   });
 
+  // ---- a guest who has not been checked out still holds the room ----------
+  // Staff reported that the system accepted bookings while the inn was full.
+  // It did: availability was read off the BOOKED window alone, so the moment a
+  // stay's check-out time passed, its checked_in row stopped blocking the room
+  // — even though the guest was still in it and only "Check out" frees a room.
+  // no_overlap cannot catch this (the two periods genuinely don't overlap), so
+  // these pin the rule that replaced it. Times are relative to now() because
+  // the rule is about the present moment, not about a calendar date.
+  const hoursFromNow = (h) => new Date(Date.now() + h * 3_600_000).toISOString();
+  // countFor/roomsFor above are bound to the first room type; these ask the
+  // same two functions about the overstay type instead.
+  const overCount = (checkIn, checkOut) =>
+    desk.rpc("fn_count_available", {
+      p_room_type_id: overType.id,
+      p_check_in: checkIn,
+      p_check_out: checkOut,
+    });
+  const overRoomsFree = (checkIn, checkOut) =>
+    desk.rpc("fn_available_rooms", {
+      p_room_type_id: overType.id,
+      p_check_in: checkIn,
+      p_check_out: checkOut,
+    });
+
+  const { data: overType } = await svc
+    .from("room_types")
+    .insert({ name: "Overstay", base_occupancy: 2, max_occupancy: 3, excess_person_rate: 250 })
+    .select("id")
+    .single();
+  const { data: overRooms } = await svc
+    .from("rooms")
+    .insert([
+      { room_type_id: overType.id, label: "O1" },
+      { room_type_id: overType.id, label: "O2" },
+    ])
+    .select("id, label");
+  const { data: overTiers } = await svc
+    .from("rate_tiers")
+    .insert([
+      { room_type_id: overType.id, label: "12 hrs", kind: "block", duration_hours: 12, price: 800 },
+      { room_type_id: overType.id, label: "Overnight", kind: "overnight", price: 1200 },
+    ])
+    .select("id, kind");
+  const overBlock = overTiers.find((t) => t.kind === "block");
+  const overNight = overTiers.find((t) => t.kind === "overnight");
+
+  const bookOver = (extra) =>
+    admin.rpc("fn_create_booking", {
+      p_guest_name: "Overstay Guest",
+      p_guest_phone: "",
+      p_guest_email: "",
+      p_room_type_id: overType.id,
+      p_rate_tier_id: overBlock.id,
+      p_guest_count: 2,
+      p_check_in: hoursFromNow(-12),
+      p_check_out: null,
+      p_source: "walk_in",
+      p_notes: "",
+      ...extra,
+    });
+
+  // Both rooms went out on 12-hour blocks half a day ago, so both are due out
+  // about now. Both guests are checked in; nobody has checked them out.
+  await bookOver({});
+  await bookOver({});
+  await svc.from("bookings").update({ status: "checked_in" }).eq("room_type_id", overType.id);
+
+  await test("a guest still in the room past check-out keeps it off availability", async () => {
+    const { data: count } = await overCount(hoursFromNow(0), hoursFromNow(20));
+    assert.equal(count, 0, "both rooms still have someone in them");
+    const { data: rooms } = await overRoomsFree(hoursFromNow(0), hoursFromNow(20));
+    assert.equal(rooms.length, 0);
+  });
+
+  await test("a walk-in is refused while every room still has a guest in it", async () => {
+    const { error } = await admin.rpc("fn_create_booking", {
+      p_guest_name: "Walk In",
+      p_guest_phone: "",
+      p_guest_email: "",
+      p_room_type_id: overType.id,
+      p_rate_tier_id: overNight.id,
+      p_guest_count: 2,
+      p_check_in: hoursFromNow(0),
+      p_check_out: hoursFromNow(20),
+      p_source: "walk_in",
+      p_notes: "",
+    });
+    assert.ok(error, "must not sell a room somebody is still occupying");
+  });
+
+  await test("naming the occupied room is refused too, not just auto-assign", async () => {
+    // The p_room_id path inserts directly and leans on no_overlap, which is
+    // blind to an overstay — so without its own check it would be a way round.
+    const { error } = await admin.rpc("fn_create_booking", {
+      p_guest_name: "Walk In",
+      p_guest_phone: "",
+      p_guest_email: "",
+      p_room_type_id: overType.id,
+      p_rate_tier_id: overNight.id,
+      p_guest_count: 2,
+      p_check_in: hoursFromNow(0),
+      p_check_out: hoursFromNow(20),
+      p_source: "walk_in",
+      p_notes: "",
+      p_room_id: overRooms[0].id,
+    });
+    assert.match(error?.message ?? "", /still has a guest in it/);
+  });
+
+  await test("an advance reservation is unaffected by an overstaying guest", async () => {
+    // The hold stops at now() rather than running to infinity precisely so a
+    // guest who hasn't left doesn't cost the inn next week's portal booking.
+    const { data: count } = await overCount(hoursFromNow(24 * 7), hoursFromNow(24 * 7 + 20));
+    assert.equal(count, 2);
+    const { error } = await admin.rpc("fn_create_booking", {
+      p_guest_name: "Future Guest",
+      p_guest_phone: "",
+      p_guest_email: "",
+      p_room_type_id: overType.id,
+      p_rate_tier_id: overNight.id,
+      p_guest_count: 2,
+      p_check_in: hoursFromNow(24 * 7),
+      p_check_out: hoursFromNow(24 * 7 + 20),
+      p_source: "portal",
+      p_notes: "",
+      p_status: "pending_verification",
+    });
+    assert.equal(error, null, error?.message);
+  });
+
+  await test("checking the guest out frees the room immediately", async () => {
+    const { data: staying } = await svc
+      .from("bookings")
+      .select("id")
+      .eq("room_type_id", overType.id)
+      .eq("status", "checked_in");
+    for (const b of staying) {
+      // What features/bookings/front-desk-actions.ts checkOut() writes: the
+      // real departure stamped over the booked window, in one update.
+      await svc
+        .from("bookings")
+        .update({ status: "checked_out", period: `[${hoursFromNow(-12)},${hoursFromNow(0)})` })
+        .eq("id", b.id);
+    }
+    const { data: count } = await overCount(hoursFromNow(0), hoursFromNow(20));
+    assert.equal(count, 2, "a checked-out stay holds nothing");
+  });
+
   console.log(`\nAll ${passed} tests passed.`);
 }
 
