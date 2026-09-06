@@ -1014,3 +1014,43 @@ check_in` from the availability page: both of those are a deliberate
   a guest is quoted. Same number today, different meaning — merging them would
   silently retie occupancy maths to a booking default.
   `inn-time.test.ts` +3 (20), run under all five timezones. **273 total**.
+- **Archiving a room — DONE** (migration `20260906000200`). A room the inn
+  stops renting could not leave the list: `deleteRoom` refuses any room with a
+  booking against it (the FK is `on delete restrict`), which is every room that
+  has ever been sold. The only lever was `out_of_service`.
+  _out_of_service is the wrong lever, deliberately_: it is a HOUSEKEEPING state
+  — "broken, being fixed" — and it belongs on the board precisely so somebody
+  keeps seeing it. Retirement is the opposite. So `rooms.is_archived boolean`,
+  **not** a fifth `room_status` value: folding it into the enum would put
+  "Archived" in the housekeeping dropdown next to "Cleaning" and would cost an
+  archived room the housekeeping state it had. The two are orthogonal, and a
+  test pins that archiving leaves `status` untouched.
+  _Unbookable is enforced in the three availability readers_ (`fn_count_available`,
+  `fn_available_rooms`, `fn_create_booking`'s loop), same as the overstay rule
+  in `20260906000100` and for the same reason: the exclusion constraint can't
+  express it (it's a column on `rooms`, not two bookings overlapping). The
+  **named-room path needed its own check** — `p_room_id` inserts directly, the
+  same shape of hole the overstay rule had — and raises "Room 201 is archived
+  and can no longer be booked." The held-rooms diagnostic skips archived rooms
+  too, or it would name a room that isn't inventory.
+  _History is kept_: past bookings, payments and feedback still point at the
+  room and every report that counted it still counts it. Only the future
+  changes.
+  _Archiving is refused while a stay is still to come_ (`pending_verification` /
+  `confirmed` / `checked_in`) — the booking would otherwise exist with nothing
+  on screen to serve it, since archiving hides the room from the calendar and
+  the QR sheet. The refusal names the reference codes. Past stays are exactly
+  what archiving is for, so only live ones count.
+  _RLS is unchanged on purpose_: `rooms_staff_update` (migration 5) already
+  gives front desk UPDATE on rooms for housekeeping, and RLS has no
+  column-level `WITH CHECK`, so gating one column would mean a SECURITY DEFINER
+  writer as `profiles.is_active` needed. Not warranted — front desk can already
+  make any room unsellable via `out_of_service`, so archiving grants no new
+  capability. Admin-only is a **product** boundary and lives in the action.
+  _UI_: an "Archived" link beside "QR codes" on `/rooms`, an archive button in
+  the admin actions column, and `/rooms/archived` (readable by any staff,
+  Restore admin-only) with a plain roster — no Guest column and no housekeeping
+  control, because an archived room can have neither. `listRoomsWithType` now
+  means the LIVE inventory, so the calendar, the QR sheet and the availability
+  page's room counts all drop archived rooms with no change of their own.
+  `rooms.test.mjs` +4 (19). **277 total** (`npm run test:db`).

@@ -52,11 +52,29 @@ export async function listActiveRoomTypes(): Promise<RoomTypeWithTiers[]> {
     .map((t) => ({ ...t, rate_tiers: t.rate_tiers.filter((r) => r.is_active) }));
 }
 
+// The inn's LIVE inventory. Archived rooms are retired and are excluded from
+// every caller of this — the calendar grid, the QR sheet and the availability
+// page's room counts — because none of them is about history: they are about
+// what can be sold, cleaned or walked into today.
 export async function listRoomsWithType(): Promise<RoomWithType[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("rooms")
     .select("*, room_type:room_types(id, name)")
+    .eq("is_archived", false)
+    .order("label");
+  return (data as RoomWithType[] | null) ?? [];
+}
+
+// The archive itself. No occupancy is derived for these: a room can only be
+// archived once nothing is booked into it (see archiveRoom), so "who is in it"
+// is answered before it ever gets here.
+export async function listArchivedRooms(): Promise<RoomWithType[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("rooms")
+    .select("*, room_type:room_types(id, name)")
+    .eq("is_archived", true)
     .order("label");
   return (data as RoomWithType[] | null) ?? [];
 }
@@ -80,7 +98,11 @@ export async function listRoomsWithOccupancy(): Promise<RoomWithOccupancy[]> {
 
   const BOOKING_SELECT = "id, room_id, status, guest_name, period";
   const [{ data: rooms }, { data: inHouse }, { data: arriving }] = await Promise.all([
-    supabase.from("rooms").select("*, room_type:room_types(id, name)").order("label"),
+    supabase
+      .from("rooms")
+      .select("*, room_type:room_types(id, name)")
+      .eq("is_archived", false)
+      .order("label"),
     supabase.from("bookings").select(BOOKING_SELECT).eq("status", "checked_in"),
     supabase
       .from("bookings")

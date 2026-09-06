@@ -432,6 +432,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_archived: boolean
           label: string
           notes: string | null
           room_type_id: string
@@ -441,6 +442,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          is_archived?: boolean
           label: string
           notes?: string | null
           room_type_id: string
@@ -450,6 +452,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          is_archived?: boolean
           label?: string
           notes?: string | null
           room_type_id?: string
@@ -523,6 +526,7 @@ export type Database = {
         Returns: {
           created_at: string
           id: string
+          is_archived: boolean
           label: string
           notes: string | null
           room_type_id: string

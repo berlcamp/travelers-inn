@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus, QrCode, Tags } from "lucide-react";
+import { Archive, Plus, QrCode, Tags } from "lucide-react";
 import { requireUser, hasRole } from "@/lib/auth/guards";
 import { listRoomsWithOccupancy, listRoomTypes } from "@/features/rooms/repository";
 import { PageHeader } from "@/components/shared/page-header";
@@ -26,6 +26,9 @@ export default async function RoomsPage() {
           <div className="flex gap-2">
             <Button variant="outline" nativeButton={false} render={<Link href="/rooms/qr" />}>
               <QrCode className="size-4" /> QR codes
+            </Button>
+            <Button variant="outline" nativeButton={false} render={<Link href="/rooms/archived" />}>
+              <Archive className="size-4" /> Archived
             </Button>
             {isAdmin && activeTypes.length > 0 ? (
               <RoomFormDialog

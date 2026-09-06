@@ -111,10 +111,7 @@ async function main() {
       .select("id");
     // RLS denies the insert: either an error or zero rows returned.
     assert.ok(error || !data || data.length === 0, "front_desk insert should be blocked");
-    const { data: check } = await svc
-      .from("room_types")
-      .select("id")
-      .eq("name", "Sneaky Suite");
+    const { data: check } = await svc.from("room_types").select("id").eq("name", "Sneaky Suite");
     assert.equal(check.length, 0, "no room type should have been created");
   });
 
@@ -309,7 +306,11 @@ async function main() {
     const toInsert2 = (candidates2 ?? [])
       .filter((rt) => !alreadyHas2.has(rt.id))
       .map((rt) => ({ room_type_id: rt.id, storage_path: "", url: rt.image_url, sort_order: 0 }));
-    assert.equal(toInsert2.length, 0, "no candidates should remain — guard should skip existing rows");
+    assert.equal(
+      toInsert2.length,
+      0,
+      "no candidates should remain — guard should skip existing rows"
+    );
     if (toInsert2.length) await svc.from("room_type_photos").insert(toInsert2);
     const { data: afterRerun } = await svc
       .from("room_type_photos")
@@ -369,6 +370,157 @@ async function main() {
       .eq("room_type_id", blankImage.id);
     assert.equal(noImagePhotos.length, 0, "null image_url should get no backfilled photo row");
     assert.equal(blankImagePhotos.length, 0, "empty image_url should get no backfilled photo row");
+  });
+
+  // ---- Archiving a room -----------------------------------------------------
+  // The overnight tier created with the type at the top of this file; the
+  // engine needs one to price anything.
+  const { data: ovTier } = await svc
+    .from("rate_tiers")
+    .select("id")
+    .eq("room_type_id", typeId)
+    .eq("kind", "overnight")
+    .limit(1)
+    .single();
+
+  // The answer to "we stopped renting 204" for a room deleteRoom can never
+  // touch, because any booking history pins it (FK is ON DELETE RESTRICT).
+  // Archiving keeps the history and removes the room from the sellable
+  // inventory — which is enforced in the three availability readers
+  // (migration 20260906000200), not by a policy, so these exercise them.
+
+  await test("an archived room is not counted as available", async () => {
+    const id = await spareRoom("801");
+    const { data: before } = await svc.rpc("fn_count_available", {
+      p_room_type_id: typeId,
+      p_check_in: "2026-10-01T13:00:00+08:00",
+      p_check_out: "2026-10-02T12:00:00+08:00",
+    });
+    await svc.from("rooms").update({ is_archived: true }).eq("id", id);
+    const { data: after } = await svc.rpc("fn_count_available", {
+      p_room_type_id: typeId,
+      p_check_in: "2026-10-01T13:00:00+08:00",
+      p_check_out: "2026-10-02T12:00:00+08:00",
+    });
+    assert.equal(after, before - 1, "archiving removes exactly one room from the count");
+
+    const { data: rooms } = await svc.rpc("fn_available_rooms", {
+      p_room_type_id: typeId,
+      p_check_in: "2026-10-01T13:00:00+08:00",
+      p_check_out: "2026-10-02T12:00:00+08:00",
+    });
+    assert.ok(!rooms.some((r) => r.id === id), "and from the room picker");
+    await svc.from("rooms").delete().eq("id", id);
+  });
+
+  await test("naming an archived room is refused, not silently reassigned", async () => {
+    // The p_room_id path inserts directly, so it needs its own check — the
+    // same shape of hole the overstay rule had.
+    const id = await spareRoom("802");
+    await svc.from("rooms").update({ is_archived: true }).eq("id", id);
+    const { error } = await svc.rpc("fn_create_booking", {
+      p_guest_name: "Archived Room Guest",
+      p_guest_phone: "",
+      p_guest_email: "",
+      p_room_type_id: typeId,
+      p_rate_tier_id: ovTier.id,
+      p_guest_count: 2,
+      p_check_in: "2026-10-01T13:00:00+08:00",
+      p_check_out: "2026-10-02T12:00:00+08:00",
+      p_source: "walk_in",
+      p_notes: "",
+      p_room_id: id,
+    });
+    assert.match(error?.message ?? "", /archived/i);
+    await svc.from("rooms").delete().eq("id", id);
+  });
+
+  await test("a type whose rooms are all archived cannot be booked at all", async () => {
+    const { data: emptyType } = await svc
+      .from("room_types")
+      .insert({ name: "Retired Wing", base_occupancy: 2, max_occupancy: 2, excess_person_rate: 0 })
+      .select("id")
+      .single();
+    const { data: retiredTier } = await svc
+      .from("rate_tiers")
+      .insert({ room_type_id: emptyType.id, label: "Overnight", kind: "overnight", price: 900 })
+      .select("id")
+      .single();
+    await svc.from("rooms").insert({ room_type_id: emptyType.id, label: "R1", is_archived: true });
+
+    const { data: count } = await svc.rpc("fn_count_available", {
+      p_room_type_id: emptyType.id,
+      p_check_in: "2026-10-01T13:00:00+08:00",
+      p_check_out: "2026-10-02T12:00:00+08:00",
+    });
+    assert.equal(count, 0);
+
+    const { error } = await svc.rpc("fn_create_booking", {
+      p_guest_name: "Nobody",
+      p_guest_phone: "",
+      p_guest_email: "",
+      p_room_type_id: emptyType.id,
+      p_rate_tier_id: retiredTier.id,
+      p_guest_count: 2,
+      p_check_in: "2026-10-01T13:00:00+08:00",
+      p_check_out: "2026-10-02T12:00:00+08:00",
+      p_source: "portal",
+      p_notes: "",
+    });
+    assert.ok(error, "auto-assign must not fall back to an archived room");
+
+    await svc.from("rooms").delete().eq("room_type_id", emptyType.id);
+    await svc.from("rate_tiers").delete().eq("room_type_id", emptyType.id);
+    await svc.from("room_types").delete().eq("id", emptyType.id);
+  });
+
+  await test("archiving keeps the room and the history that blocks deleting it", async () => {
+    // The whole point: the room deleteRoom refuses is exactly the room that
+    // needs archiving, and archiving must not lose what deletion refuses to
+    // lose. Build the history here rather than leaning on an earlier test's
+    // leftovers — this must hold on its own.
+    const id = await spareRoom("803");
+    const { data: booking, error: bookErr } = await svc.rpc("fn_create_booking", {
+      p_guest_name: "Past Guest",
+      p_guest_phone: "",
+      p_guest_email: "",
+      p_room_type_id: typeId,
+      p_rate_tier_id: ovTier.id,
+      p_guest_count: 2,
+      p_check_in: "2026-10-05T13:00:00+08:00",
+      p_check_out: "2026-10-06T12:00:00+08:00",
+      p_source: "walk_in",
+      p_notes: "",
+      p_room_id: id,
+    });
+    assert.equal(bookErr, null, bookErr?.message);
+    const bookingId = (Array.isArray(booking) ? booking[0] : booking).id;
+    // A finished stay: it holds no room any more, which is what makes the room
+    // archivable at all — but the row still points at it.
+    await svc.from("bookings").update({ status: "checked_out" }).eq("id", bookingId);
+    await svc.from("rooms").update({ status: "cleaning" }).eq("id", id);
+
+    // Deletion is refused by the FK (ON DELETE RESTRICT) — the case archiving exists for.
+    const { error: delErr } = await svc.from("rooms").delete().eq("id", id);
+    assert.ok(delErr, "a room with history cannot be deleted");
+
+    await svc.from("rooms").update({ is_archived: true }).eq("id", id);
+    const { data: room } = await svc
+      .from("rooms")
+      .select("is_archived, status")
+      .eq("id", id)
+      .single();
+    assert.equal(room.is_archived, true);
+    assert.equal(
+      room.status,
+      "cleaning",
+      "housekeeping state is untouched — archived is a separate fact from clean/dirty"
+    );
+    const { data: stillThere } = await svc.from("bookings").select("id").eq("room_id", id);
+    assert.equal(stillThere.length, 1, "the booking history survives archiving");
+
+    await svc.from("bookings").delete().eq("id", bookingId);
+    await svc.from("rooms").delete().eq("id", id);
   });
 
   // Cleanup (bookings first — FK to rooms).

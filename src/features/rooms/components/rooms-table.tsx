@@ -8,6 +8,7 @@ import { RoomHousekeeping } from "./room-housekeeping";
 import { RoomOccupancyCell } from "./room-occupancy-cell";
 import { RoomFormDialog } from "./room-form-dialog";
 import { RoomDeleteButton } from "./room-delete-button";
+import { RoomArchiveButton } from "./room-archive-button";
 import type { RoomType, RoomWithOccupancy } from "@/features/rooms/repository";
 import { OCCUPANCY_LABELS, type OccupancyKind } from "@/features/rooms/occupancy";
 import { ROOM_STATUSES, ROOM_STATUS_LABELS, type RoomStatus } from "@/features/rooms/schemas";
@@ -74,6 +75,7 @@ export function RoomsTable({
               </Button>
             }
           />
+          <RoomArchiveButton roomId={row.original.id} label={row.original.label} archived={false} />
           <RoomDeleteButton roomId={row.original.id} label={row.original.label} />
         </div>
       ),

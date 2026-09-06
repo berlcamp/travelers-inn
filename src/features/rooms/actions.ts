@@ -10,6 +10,14 @@ import { roomTypeSchema, roomSchema, type RoomStatus } from "./schemas";
 
 // ---- Room types (admin only) ------------------------------------------------
 
+// Archiving moves a room between these two lists, and the calendar/QR sheet
+// read the live one.
+function revalidateRooms() {
+  revalidatePath("/rooms");
+  revalidatePath("/rooms/archived");
+  revalidatePath("/calendar");
+}
+
 export async function saveRoomType(input: unknown): Promise<ActionResult<{ id: string }>> {
   try {
     const user = await requireRole(["admin"]);
@@ -40,11 +48,7 @@ export async function saveRoomType(input: unknown): Promise<ActionResult<{ id: s
       if (error) return fail(error.message);
       id = data.id;
     } else {
-      const { data, error } = await supabase
-        .from("room_types")
-        .insert(row)
-        .select("id")
-        .single();
+      const { data, error } = await supabase.from("room_types").insert(row).select("id").single();
       if (error) return fail(error.message);
       id = data.id;
     }
@@ -369,6 +373,103 @@ export async function deleteRoom(id: string): Promise<ActionResult<{ id: string 
       diff: { label: room.label, feedback_deleted: feedbackCount ?? 0 },
     });
     revalidatePath("/rooms");
+    return ok({ id });
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+// ---- Archive (admin) --------------------------------------------------------
+//
+// Retiring a room, for the case deleteRoom cannot serve: the moment a room has
+// ever been booked its FK (`on delete restrict`) pins it in place, so a room
+// the inn stops renting could otherwise never leave the list.
+//
+// This is NOT out_of_service. That is a housekeeping state and belongs on the
+// board so somebody keeps seeing it; archiving takes the room off the board for
+// good. History is untouched — past bookings, payments and feedback still point
+// at the room and every report that counted it still counts it.
+export async function archiveRoom(id: string): Promise<ActionResult<{ id: string }>> {
+  try {
+    const user = await requireRole(["admin"]);
+    const supabase = await createClient();
+
+    const { data: room, error: readError } = await supabase
+      .from("rooms")
+      .select("label, is_archived")
+      .eq("id", id)
+      .maybeSingle();
+    if (readError) return fail(readError.message);
+    if (!room) return fail("That room no longer exists.");
+    if (room.is_archived) return ok({ id });
+
+    // A room with a stay still to come, or a guest in it, cannot be retired:
+    // archiving hides it from the calendar, the QR sheet and every availability
+    // read, so the booking would still exist with nothing on screen to serve
+    // it. Past stays are exactly what archiving is FOR, so only live ones
+    // count. Move or cancel them first — the message says which.
+    const { data: live, error: liveError } = await supabase
+      .from("bookings")
+      .select("reference_code")
+      .eq("room_id", id)
+      .in("status", ["pending_verification", "confirmed", "checked_in"])
+      .order("period")
+      .limit(3);
+    if (liveError) return fail(liveError.message);
+    if (live && live.length > 0) {
+      const refs = live.map((b) => b.reference_code).join(", ");
+      return fail(
+        `Room ${room.label} still has bookings on it (${refs}${live.length === 3 ? ", …" : ""}). ` +
+          "Move or cancel them first, then archive the room."
+      );
+    }
+
+    const { data: updated, error } = await supabase
+      .from("rooms")
+      .update({ is_archived: true })
+      .eq("id", id)
+      .select("id");
+    if (error) return fail(error.message);
+    if (!updated || updated.length === 0) return fail("That room could not be archived.");
+
+    await logAudit({
+      actorId: user.id,
+      action: "room.archive",
+      entity: "room",
+      entityId: id,
+      diff: { label: room.label },
+    });
+    revalidateRooms();
+    return ok({ id });
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+// Back into the inventory. Nothing to check: an archived room held no bookings
+// when it left, and could not have gained any while it was out of every
+// availability read.
+export async function restoreRoom(id: string): Promise<ActionResult<{ id: string }>> {
+  try {
+    const user = await requireRole(["admin"]);
+    const supabase = await createClient();
+
+    const { data: updated, error } = await supabase
+      .from("rooms")
+      .update({ is_archived: false })
+      .eq("id", id)
+      .select("id, label");
+    if (error) return fail(error.message);
+    if (!updated || updated.length === 0) return fail("That room no longer exists.");
+
+    await logAudit({
+      actorId: user.id,
+      action: "room.restore",
+      entity: "room",
+      entityId: id,
+      diff: { label: updated[0].label },
+    });
+    revalidateRooms();
     return ok({ id });
   } catch (err) {
     return toActionError(err);
