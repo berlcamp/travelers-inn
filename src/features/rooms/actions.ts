@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/guards";
+import { ForbiddenError, isSuperAdmin, requireRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { z } from "zod";
@@ -267,11 +267,19 @@ export async function uploadRoomTypePhoto(
 
 // ---- Rooms ------------------------------------------------------------------
 
-// Create/edit is admin-only; status changes are done via updateRoomStatus.
+// Editing a room is admin-only; ADDING one is the super admin's alone (see
+// lib/auth/guards.ts). Status changes go through the housekeeping actions.
+//
+// The check is here and not only on the button: a hidden control is a hint,
+// not a restriction — the server action is reachable by any signed-in admin
+// who knows its name, so the rule has to hold where the write happens.
 export async function saveRoom(input: unknown): Promise<ActionResult<{ id: string }>> {
   try {
     const user = await requireRole(["admin"]);
     const parsed = roomSchema.parse(input);
+    if (!parsed.id && !isSuperAdmin(user)) {
+      throw new ForbiddenError("Only the super admin can add a room.");
+    }
     const supabase = await createClient();
 
     // `status` is absent on purpose — see roomSchema. An insert takes the

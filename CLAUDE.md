@@ -1054,3 +1054,31 @@ check_in` from the availability page: both of those are a deliberate
   means the LIVE inventory, so the calendar, the QR sheet and the availability
   page's room counts all drop archived rooms with no change of their own.
   `rooms.test.mjs` +4 (19). **277 total** (`npm run test:db`).
+- **Adding a room is the super admin's alone — DONE** (no migration).
+  _There is no `super_admin` role, deliberately._ A third `booking.user_role`
+  would be assignable from `/users`, and the only people who can assign roles
+  are admins — so an admin could grant it to themselves and the tier would mean
+  nothing. It is pinned to one address instead (`SUPER_ADMIN_EMAIL`, default
+  `berlcamp@gmail.com`), which makes it the one permission that cannot be handed
+  out from inside the app. Overridable by env without a code change; compared
+  case-insensitively, because Google can return a differently-cased address
+  than the one typed into an invitation.
+  _It lives in `lib/auth/guards.ts`, NOT `lib/auth/roles.ts`_ — roles.ts is
+  imported by the sidebar (a client component) and would ship the address in
+  the browser bundle. Callers compute `isSuperAdmin(user)` on the server and
+  pass the boolean down. `requireSuperAdmin()` throws `ForbiddenError` like
+  `requireRole`, so `toActionError` surfaces its message verbatim.
+  _Scope is ADD only_: `saveRoom` refuses a create (`!parsed.id`) from anyone
+  else, while editing an existing room stays with any admin, and the table's
+  edit/archive/delete column is untouched. `/room-types` is untouched too.
+  _The check is in the action, not just the button_ — a hidden control is a
+  hint, not a restriction; the server action is reachable by any signed-in
+  admin who knows its name.
+  ⚠️ **This is a product boundary, not a database one.** `rooms_admin_all`
+  (migration 5) still lets any admin INSERT a room over REST, exactly as
+  `rooms_staff_update` lets front desk write housekeeping while `archiveRoom`
+  is admin-only in the action. Making it a DB boundary would need a
+  `fn_is_super_admin()` reading the profile's email plus a policy split; it
+  wasn't asked for and no migration was wanted here.
+  _Label_: a "Super admin only" pill sits beside the Add room button, so the
+  one person who can see the control also sees that it is restricted.

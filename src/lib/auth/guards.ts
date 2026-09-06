@@ -71,6 +71,41 @@ export function hasRole(user: CurrentUser, role: UserRole): boolean {
   return roleMatches(user.roles, [role]);
 }
 
+/**
+ * The super admin — one named account, above `admin`.
+ *
+ * Deliberately NOT a third `booking.user_role`. A role would be assignable
+ * from /users, and the only people who could assign it are admins, so an admin
+ * could grant it to themselves and the tier would mean nothing. Pinning it to
+ * one address makes it the one permission that cannot be handed out from
+ * inside the app.
+ *
+ * It lives in this module rather than lib/auth/roles.ts because roles.ts is
+ * imported by client components (the sidebar) and would ship the address in
+ * the browser bundle; guards.ts is server-only. Every caller computes the
+ * boolean on the server and passes that down.
+ *
+ * SUPER_ADMIN_EMAIL overrides it without a code change; the default is the
+ * owner's account. Compared case-insensitively — Google can return a
+ * differently-cased address than the one typed into an invitation.
+ */
+export const SUPER_ADMIN_EMAIL = (
+  process.env.SUPER_ADMIN_EMAIL || "berlcamp@gmail.com"
+).toLowerCase();
+
+export function isSuperAdmin(user: CurrentUser | null): boolean {
+  return !!user?.email && user.email.toLowerCase() === SUPER_ADMIN_EMAIL;
+}
+
+/** For SERVER ACTIONS, like requireRole — throws so the catch reports it. */
+export async function requireSuperAdmin(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!isSuperAdmin(user)) {
+    throw new ForbiddenError("Only the super admin can do this.");
+  }
+  return user;
+}
+
 export class ForbiddenError extends Error {
   constructor(message = "You do not have permission to perform this action.") {
     super(message);

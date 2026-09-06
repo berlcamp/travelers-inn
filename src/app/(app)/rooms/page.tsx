@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Archive, Plus, QrCode, Tags } from "lucide-react";
-import { requireUser, hasRole } from "@/lib/auth/guards";
+import { requireUser, hasRole, isSuperAdmin } from "@/lib/auth/guards";
 import { listRoomsWithOccupancy, listRoomTypes } from "@/features/rooms/repository";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -14,6 +14,10 @@ export const metadata: Metadata = { title: "Rooms" };
 export default async function RoomsPage() {
   const user = await requireUser();
   const isAdmin = hasRole(user, "admin");
+  // Adding a room is restricted to the one named account — see guards.ts. The
+  // server action enforces it too; this only decides whether to draw the
+  // control.
+  const canAddRoom = isSuperAdmin(user);
   const [rooms, roomTypes] = await Promise.all([listRoomsWithOccupancy(), listRoomTypes()]);
   const activeTypes = roomTypes.filter((t) => t.is_active);
 
@@ -30,15 +34,20 @@ export default async function RoomsPage() {
             <Button variant="outline" nativeButton={false} render={<Link href="/rooms/archived" />}>
               <Archive className="size-4" /> Archived
             </Button>
-            {isAdmin && activeTypes.length > 0 ? (
-              <RoomFormDialog
-                roomTypes={activeTypes}
-                trigger={
-                  <Button>
-                    <Plus className="size-4" /> Add room
-                  </Button>
-                }
-              />
+            {canAddRoom && activeTypes.length > 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground border-border rounded-full border px-2 py-0.5 text-[11px] font-medium tracking-wide uppercase">
+                  Super admin only
+                </span>
+                <RoomFormDialog
+                  roomTypes={activeTypes}
+                  trigger={
+                    <Button>
+                      <Plus className="size-4" /> Add room
+                    </Button>
+                  }
+                />
+              </div>
             ) : null}
           </div>
         }
