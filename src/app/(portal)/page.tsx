@@ -5,7 +5,14 @@ import { RoomTypeCard } from "@/features/portal/components/room-type-card";
 import { FindUs } from "@/features/portal/components/find-us";
 import { listPortalAvailability } from "@/features/portal/repository";
 import { getPublicSettings } from "@/features/settings/repository";
-import { fromInnClock, innAddDays, innAtHour, innClockValue } from "@/lib/inn-time";
+import {
+  INN_ARRIVAL_HOUR,
+  fromInnClock,
+  innAddDays,
+  innAtHour,
+  innClockValue,
+} from "@/lib/inn-time";
+import { CHECK_OUT_HOUR } from "@/features/bookings/pricing";
 
 export const metadata: Metadata = {
   title: "Book your stay",
@@ -18,9 +25,15 @@ export const metadata: Metadata = {
 function localToISO(local: string): string {
   return fromInnClock(local).toISOString();
 }
+// The window an unsearched visit is quoted for. This used to arrive at 14:00
+// while SearchBar, the booking form and the staff availability page all used
+// 13:00 — so the card advertised a count for an hour the booking would never
+// occupy, and anything ending between 1 and 2 PM was invisible to it. The
+// hours are named now (INN_ARRIVAL_HOUR / CHECK_OUT_HOUR) so the four surfaces
+// cannot disagree again.
 function defaultWindow() {
-  const ci = innAtHour(new Date(), 14);
-  const co = innAtHour(innAddDays(ci, 1), 12);
+  const ci = innAtHour(new Date(), INN_ARRIVAL_HOUR);
+  const co = innAtHour(innAddDays(ci, 1), CHECK_OUT_HOUR);
   return { checkIn: innClockValue(ci), checkOut: innClockValue(co) };
 }
 

@@ -29,6 +29,29 @@
 
 export const INN_TIME_ZONE = "Asia/Manila";
 
+/** The inn's standard arrival hour. An unqualified "do you have a room for
+ *  the 10th?" means 1 PM on the 10th through noon on the 11th, and every
+ *  surface that turns a DATE into a bookable WINDOW has to agree on it.
+ *
+ *  It lives here because it drifted once and the drift was invisible: the
+ *  portal home defaulted to 14:00 while its own SearchBar, its booking form
+ *  and the staff availability page all used 13:00. The public site therefore
+ *  counted availability over an hour the booking would never occupy, and any
+ *  stay ending between 1 and 2 PM was invisible to it — four Couple rooms out
+ *  on blocks until 13:30 read as "Fully booked" to the desk and "4 left" to
+ *  the guest, on the same afternoon. A number nobody can derive twice the same
+ *  way is not a default, it is a bug waiting for a witness. */
+export const INN_ARRIVAL_HOUR = 13;
+
+/** "2026-09-10" (or a longer wall-clock string) + an hour → the zoneless
+ *  datetime-local string the forms and the URL speak: "2026-09-10T13:00".
+ *  String surgery on purpose — `new Date("2026-09-10")` is UTC midnight,
+ *  which is the previous day in Manila. */
+export function innClockValueAt(date: string, hour: number): string {
+  const day = date.slice(0, 10);
+  return day ? `${day}T${String(hour).padStart(2, "0")}:00` : date;
+}
+
 export type InnParts = {
   year: number;
   month: number; // 1-12, like a human reads it — NOT the 0-11 Date uses

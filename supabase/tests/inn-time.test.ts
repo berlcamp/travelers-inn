@@ -10,8 +10,10 @@
 // TZ values by supabase/tests/timezone-independence.mjs.
 import assert from "node:assert/strict";
 import {
+  INN_ARRIVAL_HOUR,
   INN_TIME_ZONE,
   fromInnClock,
+  innClockValueAt,
   innAddDays,
   innAtHour,
   innClockValue,
@@ -162,6 +164,36 @@ test("round-tripping any clock reading is lossless", () => {
   ]) {
     assert.equal(innClockValue(fromInnClock(s)), s, s);
   }
+});
+
+// ---- the standard window a DATE means --------------------------------------
+// Four surfaces turn a date into a bookable window: the portal home's default,
+// its SearchBar, its booking form, and the staff availability page. They used
+// to hardcode the hour separately and one of them drifted to 14:00, so the
+// public site counted availability over an hour the booking never occupied --
+// four rooms out on blocks until 13:30 read "Fully booked" to the desk and
+// "4 left" to the guest. The hour is a named constant now; these pin it.
+
+test("the inn's standard arrival is 1 PM", () => {
+  assert.equal(INN_ARRIVAL_HOUR, 13);
+});
+
+test("innClockValueAt builds the datetime-local string the URL and forms speak", () => {
+  assert.equal(innClockValueAt("2026-09-10", INN_ARRIVAL_HOUR), "2026-09-10T13:00");
+  assert.equal(innClockValueAt("2026-09-10", 12), "2026-09-10T12:00");
+  // Tolerates a longer wall-clock string, since the URL carries one back.
+  assert.equal(innClockValueAt("2026-09-10T14:00", INN_ARRIVAL_HOUR), "2026-09-10T13:00");
+  // Single-digit hours stay two-digit, or `new Date` would reject the string.
+  assert.equal(innClockValueAt("2026-09-10", 9), "2026-09-10T09:00");
+});
+
+test("a date means the same instant however the surface builds it", () => {
+  // The portal home builds it from an instant (innAtHour); SearchBar and the
+  // booking form build it from the date string. Both must land on 1 PM Manila.
+  const fromString = fromInnClock(innClockValueAt("2026-09-10", INN_ARRIVAL_HOUR));
+  const fromInstant = innAtHour(fromInnClock("2026-09-10T23:45"), INN_ARRIVAL_HOUR);
+  assert.equal(fromString.toISOString(), fromInstant.toISOString());
+  assert.equal(fromString.toISOString(), "2026-09-10T05:00:00.000Z");
 });
 
 if (process.exitCode) console.error(`\n${passed} passed, with failures.`);

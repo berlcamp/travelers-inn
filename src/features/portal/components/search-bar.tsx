@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { innAddDays, innDateValue } from "@/lib/inn-time";
+import { INN_ARRIVAL_HOUR, innAddDays, innClockValueAt, innDateValue } from "@/lib/inn-time";
+import { CHECK_OUT_HOUR } from "@/features/bookings/pricing";
 
 // The inn's dates, not the guest's device's: someone booking from Dubai still
 // means "the 18th" as the inn counts it. See src/lib/inn-time.ts.
@@ -22,8 +23,8 @@ export function SearchBar({ defaults }: { defaults?: { checkIn?: string; checkOu
   const [outDate, setOutDate] = useState(defaults?.checkOut?.slice(0, 10) ?? dateStr(tomorrow));
 
   function submit() {
-    const checkIn = `${inDate}T13:00`;
-    const checkOut = `${outDate}T12:00`;
+    const checkIn = innClockValueAt(inDate, INN_ARRIVAL_HOUR);
+    const checkOut = innClockValueAt(outDate, CHECK_OUT_HOUR);
     const params = new URLSearchParams({ checkIn, checkOut });
     router.push(`/?${params.toString()}`);
   }

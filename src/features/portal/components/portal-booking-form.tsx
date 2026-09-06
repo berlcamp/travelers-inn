@@ -11,9 +11,15 @@ import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/shared/form-fields";
 import { createPortalBookingWithProof } from "@/features/portal/actions";
 import { depositFor } from "@/features/bookings/deposit";
-import { quote, peso, type RateTier } from "@/features/bookings/pricing";
+import { CHECK_OUT_HOUR, quote, peso, type RateTier } from "@/features/bookings/pricing";
 import type { AvailabilityOption, PortalPaymentInfo } from "@/features/portal/repository";
-import { fromInnClock, innAddDays, innDateValue } from "@/lib/inn-time";
+import {
+  INN_ARRIVAL_HOUR,
+  fromInnClock,
+  innAddDays,
+  innClockValueAt,
+  innDateValue,
+} from "@/lib/inn-time";
 
 const contactSchema = z.object({
   guest_name: z.string().trim().min(1, "Please enter your name").max(120),
@@ -27,7 +33,7 @@ type ContactValues = z.infer<typeof contactSchema>;
 // Dates here are the inn's (src/lib/inn-time.ts): the server parses the values
 // this form submits on the inn's clock, so the arithmetic has to agree.
 function addNights(dateStr: string, nights: number) {
-  return `${innDateValue(innAddDays(fromInnClock(dateStr), nights))}T12:00`;
+  return innClockValueAt(innDateValue(innAddDays(fromInnClock(dateStr), nights)), CHECK_OUT_HOUR);
 }
 function nightsBetween(checkIn: string, checkOut: string) {
   const ms = fromInnClock(checkOut).getTime() - fromInnClock(checkIn).getTime();
@@ -73,7 +79,9 @@ export function PortalBookingForm({
   const tier = option.tiers.find((t) => t.id === tierId) ?? option.tiers[0];
   const isOvernight = tier?.kind === "overnight";
 
-  const checkInISO = `${checkInDate}T13:00`;
+  // The hour the guest is quoted for must be the hour the booking is written
+  // with, and the same one the portal card counted availability over.
+  const checkInISO = innClockValueAt(checkInDate, INN_ARRIVAL_HOUR);
   const checkOutISO = isOvernight ? addNights(checkInDate, nights) : "";
 
   const priceQuote = useMemo(() => {

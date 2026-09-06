@@ -985,3 +985,32 @@ check_in` from the availability page: both of those are a deliberate
   `portal.test.mjs` +3 (5), including one that pins the two windows as NOT
   interchangeable so the distinction can't be quietly lost again.
   **270 total** (`npm run test:db`).
+- **One arrival hour, not four — "fully booked" vs "4 left" FIXED** (no
+  migration). Staff: `/availability` showed the Couple rooms fully booked while
+  the public site showed **4 left**, same afternoon.
+  _Cause_: four surfaces turn a DATE into a bookable WINDOW, and each hardcoded
+  the arrival hour separately. Three used 13:00 — `SearchBar`,
+  `portal-booking-form.tsx` (`checkInISO`), and the staff availability
+  fallback. **`(portal)/page.tsx`'s `defaultWindow()` used 14:00.** So an
+  unsearched portal home counted availability over `[14:00, next 12:00)` while
+  the desk counted `[13:00, next 12:00)` — and anything ending inside that one
+  hour was invisible to the guest-facing number. Reproduced exactly: four
+  Couple rooms out on 12-hour blocks running to 13:30 give **staff 0, portal
+  4**. The portal was also advertising a count for an hour its own booking form
+  would never submit — the form re-derives 13:00 from the date and ignores the
+  14:00 in the URL, so the number described a window the booking couldn't have.
+  _Fix_: `INN_ARRIVAL_HOUR = 13` and `innClockValueAt(date, hour)` in
+  **`lib/inn-time.ts`** (it already owns the inn's clock, is import-free, and
+  is reachable from both client and server), with `CHECK_OUT_HOUR` from
+  `pricing.ts` reused for the `T12:00` literals. All four surfaces now derive
+  the window from the same two constants, so they cannot drift again.
+  _Why a constant and not just correcting the 14_: the two numbers were never
+  meant to differ, and nothing in the code said so — the drift was invisible
+  because each site read correctly on its own. A default nobody can derive
+  twice the same way isn't a default.
+  ⚠️ **`analytics.ts`/`reports.ts` keep their own `innAtHour(day, 14)`** and are
+  deliberately NOT switched: that 14 is the REPORTING night window (14:00 →
+  next 12:00, so one overnight stay counts as one night), not the arrival hour
+  a guest is quoted. Same number today, different meaning — merging them would
+  silently retie occupancy maths to a booking default.
+  `inn-time.test.ts` +3 (20), run under all five timezones. **273 total**.

@@ -8,7 +8,9 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { AvailabilitySearch } from "@/features/bookings/components/availability-search";
 import { AvailabilityResults, sellable } from "@/features/bookings/components/availability-results";
+import { CHECK_OUT_HOUR } from "@/features/bookings/pricing";
 import {
+  INN_ARRIVAL_HOUR,
   fromInnClock,
   innAddDays,
   innAtHour,
@@ -37,8 +39,8 @@ const localDateTime = innClockValue;
 // Noon the day after arrival — the inn's standard check-out, and the window an
 // unqualified "do you have a room?" means.
 function nextNoon(after: Date): Date {
-  let out = innAtHour(innAddDays(after, 1), 12);
-  if (out.getTime() <= after.getTime()) out = innAtHour(innAddDays(out, 1), 12);
+  let out = innAtHour(innAddDays(after, 1), CHECK_OUT_HOUR);
+  if (out.getTime() <= after.getTime()) out = innAtHour(innAddDays(out, 1), CHECK_OUT_HOUR);
   return out;
 }
 
@@ -50,7 +52,9 @@ function resolveWindow(inRaw?: string, outRaw?: string) {
   // asking now arrives now — which also keeps an overnight quote at 1 night.
   // (…now, to the minute — the seconds would only make the URL ugly.)
   const fallbackIn =
-    innHour(now) < 13 ? innAtHour(now, 13) : new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+    innHour(now) < INN_ARRIVAL_HOUR
+      ? innAtHour(now, INN_ARRIVAL_HOUR)
+      : new Date(Math.floor(now.getTime() / 60_000) * 60_000);
 
   const checkIn = inRaw && DT_RE.test(inRaw) ? fromInnClock(inRaw) : fallbackIn;
   const parsedOut = outRaw && DT_RE.test(outRaw) ? fromInnClock(outRaw) : null;
