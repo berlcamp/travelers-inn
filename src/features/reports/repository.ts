@@ -21,17 +21,30 @@ export async function getDashboardData(): Promise<DashboardData> {
   // 8 inn-days back, so the dashboard's 7-day series is always fully covered
   // whatever zone this runs in (src/lib/inn-time.ts).
   const since = innAddDays(new Date(), -8);
+  const until = innAddDays(new Date(), 2);
+  const DASHBOARD_BOOKING_SELECT =
+    "id, room_id, status, period, quoted_total, guest_name, room:rooms(label), room_type:room_types(name)";
 
-  const [{ data: rooms }, { data: bookings }, { data: payments }] = await Promise.all([
+  // Bookings come in two bounded sets rather than one unfiltered query: the
+  // unfiltered one returned the inn's whole history, PostgREST caps a response
+  // at 1000 rows, and once the table outgrew that the cap silently dropped
+  // tonight's checked-in guests — the dashboard read zero with guests in the
+  // building. Active stays are needed whatever their dates (in-house, arrivals,
+  // outstanding); a checked-out stay only matters if it overlaps the 7-day
+  // occupancy series.
+  const [rooms, active, checkedOut, payments] = await Promise.all([
     supabase.from("rooms").select("id"),
     supabase
       .from("bookings")
-      .select(
-        "id, room_id, status, period, quoted_total, guest_name, room:rooms(label), room_type:room_types(name)"
-      )
+      .select(DASHBOARD_BOOKING_SELECT)
       // pending_verification bookings already hold a room and owe a balance,
       // so computeDashboard needs them in the pool too (see reports.ts).
-      .in("status", ["pending_verification", "confirmed", "checked_in", "checked_out"]),
+      .in("status", ["pending_verification", "confirmed", "checked_in"]),
+    supabase
+      .from("bookings")
+      .select(DASHBOARD_BOOKING_SELECT)
+      .eq("status", "checked_out")
+      .overlaps("period", `[${since.toISOString()},${until.toISOString()})`),
     supabase
       .from("payments")
       // The booking's status is embedded rather than looked up in `bookings`
@@ -42,7 +55,13 @@ export async function getDashboardData(): Promise<DashboardData> {
       .gte("created_at", since.toISOString()),
   ]);
 
-  const rptBookings: RptBooking[] = (bookings ?? []).map((b) => {
+  // A failed read must not render as an empty inn — zeros look like a quiet
+  // night, not like an error.
+  const failed = [rooms, active, checkedOut, payments].find((r) => r.error);
+  if (failed?.error) throw new Error(`Dashboard query failed: ${failed.error.message}`);
+
+  const bookings = [...(active.data ?? []), ...(checkedOut.data ?? [])];
+  const rptBookings: RptBooking[] = bookings.map((b) => {
     const row = b as typeof b & {
       period: string;
       room: { label: string } | null;
@@ -62,7 +81,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     };
   });
 
-  const rptPayments: RptPayment[] = (payments ?? []).map((p) => ({
+  const rptPayments: RptPayment[] = (payments.data ?? []).map((p) => ({
     amount: Number(p.amount),
     createdAt: p.created_at,
     bookingId: p.booking_id,
@@ -71,7 +90,7 @@ export async function getDashboardData(): Promise<DashboardData> {
 
   return computeDashboard({
     now: new Date(),
-    roomIds: (rooms ?? []).map((r) => r.id),
+    roomIds: (rooms.data ?? []).map((r) => r.id),
     bookings: rptBookings,
     payments: rptPayments,
   });

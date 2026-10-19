@@ -1082,3 +1082,14 @@ check_in` from the availability page: both of those are a deliberate
   wasn't asked for and no migration was wanted here.
   _Label_: a "Super admin only" pill sits beside the Add room button, so the
   one person who can see the control also sees that it is restricted.
+- **Dashboard read zero with guests in-house — FIXED** (no migration).
+  `getDashboardData` fetched EVERY occupying booking with no date bound and no
+  order, and PostgREST caps a response at **1000 rows** (`max_rows`). Once the
+  table outgrew that, an arbitrary 1000 came back and tonight's `checked_in`
+  rows could be among the ones dropped — In-house, arrivals, departures and
+  occupancy all read 0. Errors were also discarded (`{ data }` only), so a
+  failed read looked identical to a quiet night. Now two bounded queries:
+  active statuses (any date — in-house/arrivals/outstanding need them) +
+  `checked_out` overlapping the last 8 days (the 7-day occupancy bars), and any
+  query error throws. **Rule: a staff-facing read must be bounded by date or
+  status; an unbounded `select` is correct only until row 1001.**
