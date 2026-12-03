@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CalendarDays, SearchX, Users } from "lucide-react";
+import { Screen, SectionTitle, TopBar } from "@/components/brand/screen";
+import { card, ctaButton } from "@/components/brand/styles";
+import { cn } from "@/lib/utils";
 import { PortalBookingForm } from "@/features/portal/components/portal-booking-form";
 import { RoomGallery } from "@/features/portal/components/room-gallery";
 import {
@@ -127,33 +129,33 @@ export default async function BookPage({
   const stayLabel = `${fmtDate(sp.checkIn)} → ${fmtDate(sp.checkOut)}`;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-10">
-      <Button
-        variant="ghost"
-        size="sm"
-        nativeButton={false}
-        render={<Link href="/" />}
-        className="text-muted-foreground mb-6 -ml-2"
-      >
-        <ArrowLeft className="size-4" /> Back to rooms
-      </Button>
-
-      <div className="grid gap-8 md:grid-cols-[1fr_1.1fr]">
+    <Screen
+      wide
+      hero={
+        <>
+          <TopBar backHref="/#rooms" backLabel="Back to rooms" title="Complete your booking" />
+          <div className="mt-2">
+            <p className="text-sm text-blue-100">{stayLabel}</p>
+            <p className="text-[1.6rem] leading-tight font-bold tracking-tight md:text-4xl">
+              {option.name}
+            </p>
+          </div>
+        </>
+      }
+    >
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-start md:gap-6">
         {/* Summary */}
-        <div className="border-border bg-card flex flex-col overflow-hidden rounded-2xl border">
+        <div className={cn(card, "overflow-hidden md:sticky md:top-6")}>
           <div className="p-3 pb-0">
             <RoomGallery name={option.name} photos={option.photos} />
           </div>
-          <div className="flex flex-col gap-4 p-6">
-            <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold">
-              {option.name}
-            </h1>
-            <div className="text-muted-foreground flex items-start gap-2 text-sm">
-              <CalendarDays className="mt-0.5 size-4 shrink-0" />
+          <div className="flex flex-col gap-3 p-5">
+            <div className="flex items-start gap-2 text-sm text-slate-600">
+              <CalendarDays className="mt-0.5 size-4 shrink-0 text-blue-600" />
               <span>{stayLabel}</span>
             </div>
-            <div className="text-muted-foreground flex items-start gap-2 text-sm">
-              <Users className="mt-0.5 size-4 shrink-0" />
+            <div className="flex items-start gap-2 text-sm text-slate-600">
+              <Users className="mt-0.5 size-4 shrink-0 text-blue-600" />
               <span>
                 Sleeps up to {option.max_occupancy}
                 {option.excess_person_rate > 0
@@ -161,17 +163,19 @@ export default async function BookPage({
                   : ""}
               </span>
             </div>
-            <div className="border-border/70 flex items-center justify-between border-t pt-4">
-              <div>
-                <div className="text-muted-foreground text-xs">from</div>
-                <div className="text-2xl font-semibold">{peso.format(option.fromPrice)}</div>
+            <div className="mt-1 flex items-center gap-3 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-slate-500">from</p>
+                <p className="money text-xl font-bold text-blue-700">
+                  {peso.format(option.fromPrice)}
+                </p>
               </div>
               {option.available > 0 ? (
-                <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-white">
                   {option.available} available
                 </span>
               ) : (
-                <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs font-medium">
+                <span className="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600">
                   Fully booked
                 </span>
               )}
@@ -180,31 +184,36 @@ export default async function BookPage({
         </div>
 
         {/* Form */}
-        <div className="flex flex-col gap-4">
-          <h2 className="font-[family-name:var(--font-fraunces)] text-xl font-semibold">
-            Your stay &amp; details
-          </h2>
-          <PortalBookingForm
-            option={option}
-            roomTypeName={option.name}
-            checkIn={sp.checkIn}
-            checkOut={sp.checkOut}
-            payment={payment}
-          />
+        <div className="space-y-3">
+          <SectionTitle>Your stay &amp; details</SectionTitle>
+          <div className={cn(card, "p-4 md:p-6")}>
+            <PortalBookingForm
+              option={option}
+              roomTypeName={option.name}
+              checkIn={sp.checkIn}
+              checkOut={sp.checkOut}
+              payment={payment}
+            />
+          </div>
         </div>
       </div>
-    </div>
+    </Screen>
   );
 }
 
 function Unavailable({ message }: { message: string }) {
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-4 px-5 py-24 text-center">
-      <h1 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold">Oh no</h1>
-      <p className="text-muted-foreground">{message}</p>
-      <Button nativeButton={false} render={<Link href="/" />}>
-        Search rooms
-      </Button>
-    </div>
+    <Screen hero={<TopBar backHref="/" backLabel="Back to rooms" title="Book a room" />}>
+      <div className="flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-10 text-center ring-1 ring-slate-900/5">
+        <div className="grid size-14 place-items-center rounded-2xl bg-blue-50 text-blue-600">
+          <SearchX className="size-7" />
+        </div>
+        <h1 className="text-base font-semibold text-slate-900">Oh no</h1>
+        <p className="max-w-xs text-[0.95rem] text-slate-600">{message}</p>
+        <Link href="/" className={cn(ctaButton, "mt-2 h-12 w-auto")}>
+          Search rooms
+        </Link>
+      </div>
+    </Screen>
   );
 }

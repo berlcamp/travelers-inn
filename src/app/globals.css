@@ -10,6 +10,11 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --color-brand-950: var(--brand-950);
+  --color-brand-800: var(--brand-800);
+  --color-brand-600: var(--brand-600);
+  --color-brand-400: var(--brand-400);
+  --color-sheet: var(--sheet);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -50,53 +55,57 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Staff app palette — shared with bayugan-tracks so the two internal tools read
-   as one system:
-     page  #F0F2F5   surface #FFFFFF   text #050505   link/primary #1877F2
-   Secondary text is deliberately darker than Facebook's own #65676B (~4.8:1)
-   so the 12px uppercase table headers stay legible.
-
-   The public booking portal keeps its own warm editorial identity — it pins
-   every token it needs in `.force-light` below, so nothing here reaches it. */
+/* Banking-app look, shared with the car-rental project: a deep blue hero that
+   a pale content sheet slides up over, big rounded white cards, one blue for
+   anything you can press. Staff app and public portal now wear the SAME system
+   — one inn, one look. Light-only on purpose (see providers.tsx).
+     sheet #F3F6FB   surface #FFFFFF   text #0F172A   primary #1F5FE0 */
 :root {
-  --background: oklch(0.958 0.003 265); /* #F0F2F5 */
-  --foreground: oklch(0.145 0 0); /* #050505 */
-  --card: oklch(1 0 0); /* #FFFFFF */
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  /* FB blue, hover shade — 4.7:1 as link text AND with a white label on a
-     filled button. */
-  --primary: oklch(0.565 0.212 258);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.925 0.005 265); /* #E4E6EB — FB grey button */
-  --secondary-foreground: oklch(0.145 0 0);
-  --muted: oklch(0.958 0.003 265); /* #F0F2F5 */
-  --muted-foreground: oklch(0.5 0.006 265); /* ~6:1 on white */
-  --accent: oklch(0.955 0.022 250); /* #E7F3FF — FB blue tint */
-  --accent-foreground: oklch(0.52 0.2 258); /* readable blue on the tint */
-  --destructive: oklch(0.55 0.215 26); /* FB red, darkened for text */
-  --border: oklch(0.855 0.005 265); /* #CED0D4 */
-  --input: oklch(0.855 0.005 265);
-  --ring: oklch(0.565 0.212 258);
-  --chart-1: oklch(0.595 0.212 258); /* blue   */
-  --chart-2: oklch(0.615 0.153 148); /* green  */
-  --chart-3: oklch(0.795 0.152 82); /* amber  */
-  --chart-4: oklch(0.617 0.226 25); /* red    */
-  --chart-5: oklch(0.6 0.2 295); /* purple */
-  --radius: 0.5rem;
-  /* Sidebar — dark chrome in BOTH themes. It carries its own foreground scale
-     because the light-theme greys above would be illegible on it. */
-  --sidebar: oklch(0.205 0.003 265); /* #18191A */
-  --sidebar-foreground: oklch(0.925 0.005 265); /* #E4E6EB */
-  --sidebar-muted-foreground: oklch(0.735 0.005 265);
-  --sidebar-primary: oklch(0.655 0.19 258); /* #2D88FF */
-  --sidebar-primary-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.345 0.055 258); /* active — blue tint */
-  --sidebar-accent-foreground: oklch(0.82 0.13 258);
-  --sidebar-hover: oklch(0.295 0.004 265); /* hover — raised surface */
-  --sidebar-border: oklch(0.335 0.003 265); /* #3E4042 */
-  --sidebar-ring: oklch(0.655 0.19 258);
+  --brand-950: #071d4f;
+  --brand-800: #0f3a9e;
+  --brand-600: #1f5fe0;
+  --brand-400: #4f8bff;
+  --sheet: #f3f6fb;
+
+  --background: #f3f6fb;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1f5fe0;
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f7;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  /* slate-600 rather than slate-500: still ≥ 4.5:1 on the pale sheet, which
+     slate-500 is not. */
+  --muted-foreground: #526077;
+  --accent: #eaf1ff;
+  --accent-foreground: #0f3a9e;
+  --destructive: #dc2626;
+  --border: #e2e8f0;
+  --input: #dbe2ec;
+  --ring: #3b82f6;
+  --chart-1: #1f5fe0;
+  --chart-2: #10b981;
+  --chart-3: #f59e0b;
+  --chart-4: #ef4444;
+  --chart-5: #8b5cf6;
+  --radius: 0.75rem;
+  /* Sidebar tokens are kept only so ui/sidebar.tsx still compiles; the staff
+     shell no longer uses a sidebar. */
+  --sidebar: #071d4f;
+  --sidebar-foreground: #ffffff;
+  --sidebar-muted-foreground: #c7d6ff;
+  --sidebar-primary: #4f8bff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0f3a9e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-hover: #0f3a9e;
+  --sidebar-border: #1a3a85;
+  --sidebar-ring: #4f8bff;
+  color-scheme: light;
 }
 
 /* Dark: page #18191A, surface #242526, text #E4E6EB. */
@@ -147,6 +156,11 @@
     @apply font-sans;
   }
 
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
   /* Refined scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
@@ -156,59 +170,103 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: oklch(0.79 0.005 265); /* #BCC0C4 */
+    background: #cbd5e1;
     border-radius: 99px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: oklch(0.66 0.006 265);
+    background: #94a3b8;
   }
 
   /* Better text selection */
   ::selection {
-    background: oklch(0.595 0.212 258 / 20%);
+    background: rgb(31 95 224 / 0.18);
     color: inherit;
   }
 }
 
-/* Public surfaces (the booking portal + staff login) are always presented on a
-   clean white canvas, independent of the staff app's system-driven dark mode.
-   Pinning the design tokens here keeps token-based components (Button, Card,
-   borders) light without needing any `dark:` variants in the markup.
-   It also keeps the portal's warm teal/amber identity and its DM Sans body
-   face while the staff app moved to the shared blue palette + Plus Jakarta
-   Sans — the public surface is a different product to a different audience. */
+/* Public surfaces used to pin a separate warm teal palette here. They now share
+   the staff app's blue system, so this only keeps them light. */
 .force-light {
-  --font-sans: var(--font-dm-sans);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.23 0.02 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.23 0.02 60);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.23 0.02 60);
-  --primary: oklch(0.42 0.07 185);
-  --primary-foreground: oklch(0.99 0.005 85);
-  --secondary: oklch(0.965 0.01 85);
-  --secondary-foreground: oklch(0.3 0.03 70);
-  --muted: oklch(0.965 0.008 85);
-  --muted-foreground: oklch(0.5 0.02 70);
-  --accent: oklch(0.78 0.13 65);
-  --accent-foreground: oklch(0.28 0.04 60);
-  --destructive: oklch(0.55 0.22 25);
-  --border: oklch(0.92 0.008 80);
-  --input: oklch(0.92 0.008 80);
-  --ring: oklch(0.5 0.07 185);
   color-scheme: light;
 }
 
+/* --- Car-rental surfaces ------------------------------------------------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  font-feature-settings: "cv11", "ss01";
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.brand-gradient {
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in oklab, var(--brand-400) 55%, transparent) 0%, transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in oklab, var(--brand-950) 70%, transparent) 0%, transparent 70%),
+    linear-gradient(160deg, var(--brand-950) 0%, var(--brand-800) 45%, var(--brand-600) 100%);
+}
+
+.sheet {
+  background: var(--sheet);
+}
+
+/* On a laptop the whole page is the blue, fixed, and the hero drops its own
+   copy of the gradient to sit straight on it. */
+@media screen and (min-width: 768px) {
+  .screen-page {
+    background:
+      radial-gradient(70% 60% at 100% 0%, color-mix(in oklab, var(--brand-400) 45%, transparent) 0%, transparent 60%),
+      radial-gradient(60% 60% at 0% 100%, color-mix(in oklab, var(--brand-950) 70%, transparent) 0%, transparent 70%),
+      linear-gradient(160deg, var(--brand-950) 0%, var(--brand-800) 50%, var(--brand-600) 100%);
+    background-attachment: fixed;
+  }
+  .screen-page .screen-hero {
+    background: none;
+  }
+}
+
+.cta-gradient {
+  background: linear-gradient(135deg, var(--brand-800) 0%, var(--brand-600) 100%);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: rise-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in {
+    animation: none;
+  }
+}
+
 @media print {
-  /* The QR sheet prints on its own — hide app chrome and force A4 margins.
-     AppHeader's <header> is a direct child of SidebarInset's
-     <div data-sidebar="inset"> (see src/app/(app)/layout.tsx and
-     src/components/ui/sidebar.tsx), not of the outer sidebar-wrapper, so the
-     selector targets that ancestor instead. */
-  [data-sidebar="sidebar"],
-  [data-sidebar="inset"] > header {
-    display: none !important;
+  /* The QR sheet prints on its own — force A4 margins. */
+  /* The staff chrome (hero + tab bar) carries `print:hidden`; the page and
+     sheet drop their blue/pale grounds so paper stays white. */
+  .screen-page,
+  .sheet {
+    background: none !important;
   }
   @page {
     size: A4;

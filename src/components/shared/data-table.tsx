@@ -133,20 +133,20 @@ export function DataTable<TData, TValue>({
         {typeof toolbar === "function" ? toolbar(table) : toolbar}
       </DataTableToolbar>
 
-      <div className="border-border/60 bg-card overflow-hidden rounded-xl border shadow-sm">
+      <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-slate-900/5 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_12px_32px_-16px_rgb(15_58_158/0.22)]">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 key={headerGroup.id}
-                className="border-border/60 bg-muted/40 hover:bg-muted/40 border-b"
+                className="border-b border-slate-100 bg-slate-50 hover:bg-slate-50"
               >
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
                     colSpan={header.colSpan}
                     className={cn(
-                      "text-muted-foreground h-9 px-3 text-xs font-semibold tracking-wider uppercase",
+                      "h-11 px-3 text-xs font-semibold tracking-wide text-slate-500 uppercase",
                       header.column.columnDef.meta?.className,
                       header.column.columnDef.meta?.headerClassName
                     )}
@@ -173,7 +173,7 @@ export function DataTable<TData, TValue>({
               </TableRow>
             ) : (
               rows.map((row) => (
-                <TableRow key={row.id} className="border-border/40 hover:bg-muted/30 group">
+                <TableRow key={row.id} className="group border-slate-100 hover:bg-blue-50/40">
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}

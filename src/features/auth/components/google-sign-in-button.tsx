@@ -23,7 +23,13 @@ export function GoogleSignInButton() {
   }
 
   return (
-    <Button className="w-full" onClick={handleSignIn} disabled={loading}>
+    <Button
+      variant="outline"
+      size="lg"
+      className="h-14 w-full rounded-2xl text-base"
+      onClick={handleSignIn}
+      disabled={loading}
+    >
       {loading ? <LoaderCircle className="animate-spin" /> : <GoogleMark />}
       Continue with Google
     </Button>

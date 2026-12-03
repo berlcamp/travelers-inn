@@ -1093,3 +1093,17 @@ check_in` from the availability page: both of those are a deliberate
   `checked_out` overlapping the last 8 days (the 7-day occupancy bars), and any
   query error throws. **Rule: a staff-facing read must be bounded by date or
   status; an unbounded `select` is correct only until row 1001.**
+- **Car-rental look (branch `ui/car-rental-look`, preview only)** (no migration,
+  no server logic). Portal, login and staff app now wear the car-rental
+  project's banking-app system: Inter, a deep-blue `brand-gradient` hero with a
+  pale `sheet` sliding up over it (`components/brand/screen.tsx` `Screen` /
+  `TopBar`), 24px-radius white cards (`components/brand/styles.ts`), the
+  `cta-gradient` primary button. **Light-only** — `forcedTheme="light"`; the
+  theme toggle, Fraunces and the teal `.force-light` palette are gone.
+  _Staff shell_: the dark sidebar + header are REPLACED (`app-sidebar`,
+  `app-header`, `breadcrumbs`, `theme-toggle` deleted). Nav lives in
+  `components/layout/nav-items.ts` (same `requires` arrays as before — keep in
+  step with `pageRole`), drawn as pills on the hero on a laptop and a bottom
+  tab bar + "More" sheet on a phone (`staff-nav.tsx`). Chrome is `print:hidden`
+  and the print CSS whitens `.screen-page`/`.sheet`, replacing the old
+  `[data-sidebar]` print selectors. `ui/sidebar.tsx` is unused but kept.

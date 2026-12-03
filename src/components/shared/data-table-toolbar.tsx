@@ -30,12 +30,12 @@ export function DataTableToolbar<TData>({
       <div className="flex flex-1 flex-wrap items-center gap-2">
         {searchPlaceholder ? (
           <div className="relative">
-            <Search className="text-muted-foreground absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2" />
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
             <Input
               placeholder={searchPlaceholder}
               value={globalFilter}
               onChange={(event) => table.setGlobalFilter(event.target.value)}
-              className="h-8 w-[200px] pl-8 lg:w-[280px]"
+              className="h-10 w-full pl-9 sm:w-[240px] lg:w-[300px]"
             />
           </div>
         ) : null}

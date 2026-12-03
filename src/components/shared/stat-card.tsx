@@ -1,32 +1,44 @@
 import type { LucideIcon } from "lucide-react";
+import { card } from "@/components/brand/styles";
 import { cn } from "@/lib/utils";
 
-// A flat tile rather than a Card: the figure is the point, and card padding
-// plus a header row buries it. Same chrome as the table shell so a row of
-// tiles above a list reads as one surface.
+// The car-rental stat tile: a gradient icon square on top, the figure big
+// beneath it, the label small under that. The figure is the point.
 export function StatCard({
   label,
   value,
   icon: Icon,
   hint,
+  tone = "cta-gradient",
   className,
 }: {
   label: string;
   value: string | number;
   icon?: LucideIcon;
   hint?: string;
+  /** Background of the icon square — a gradient class or a solid `bg-*`. */
+  tone?: string;
   className?: string;
 }) {
   return (
-    <div className={cn("border-border/60 bg-card rounded-xl border p-4 shadow-sm", className)}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          {label}
-        </p>
-        {Icon ? <Icon className="text-muted-foreground/60 size-4 shrink-0" /> : null}
-      </div>
-      <p className="mt-0.5 truncate text-xl leading-tight font-bold tabular-nums">{value}</p>
-      {hint ? <p className="text-muted-foreground mt-0.5 truncate text-xs">{hint}</p> : null}
+    <div className={cn(card, "flex flex-col gap-3 p-4", className)}>
+      {Icon ? (
+        <span
+          className={cn(
+            "grid size-10 place-items-center rounded-xl text-white shadow-md shadow-blue-900/15",
+            tone
+          )}
+        >
+          <Icon className="size-5" />
+        </span>
+      ) : null}
+      <span className="min-w-0">
+        <span className="money block truncate text-2xl leading-tight font-bold text-slate-900">
+          {value}
+        </span>
+        <span className="block text-xs font-medium text-slate-500">{label}</span>
+        {hint ? <span className="mt-0.5 block truncate text-xs text-slate-400">{hint}</span> : null}
+      </span>
     </div>
   );
 }

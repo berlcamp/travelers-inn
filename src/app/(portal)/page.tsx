@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { Clock, MapPin, ShieldCheck } from "lucide-react";
+import { BedDouble, CalendarCheck2, Clock, ShieldCheck, Upload, Wallet } from "lucide-react";
+import { HeroChip, Screen, SectionTitle } from "@/components/brand/screen";
+import { card } from "@/components/brand/styles";
+import { PortalFooter, PortalTopRow } from "@/features/portal/components/portal-chrome";
+import { isSet } from "@/features/settings/schemas";
+import { cn } from "@/lib/utils";
 import { SearchBar } from "@/features/portal/components/search-bar";
 import { RoomTypeCard } from "@/features/portal/components/room-type-card";
 import { FindUs } from "@/features/portal/components/find-us";
@@ -11,6 +16,7 @@ import {
   innAddDays,
   innAtHour,
   innClockValue,
+  innFormatter,
 } from "@/lib/inn-time";
 import { CHECK_OUT_HOUR } from "@/features/bookings/pricing";
 
@@ -51,100 +57,136 @@ export default async function PortalHome({
     getPublicSettings(),
   ]);
 
+  const deposit = Number(settings.deposit_percent);
+
   return (
-    <div>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-white">
-        {/* Fine dot-grid texture + soft brand glows — subtle depth on white, no heavy blobs. */}
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 [background-image:radial-gradient(circle_at_1px_1px,oklch(0.5_0.03_185)_1px,transparent_0)] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] [background-size:22px_22px] opacity-[0.5]"
-        />
-        <div
-          aria-hidden
-          className="absolute -top-24 -right-32 -z-10 size-[30rem] rounded-full bg-[oklch(0.78_0.13_65)]/10 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="absolute top-24 -left-40 -z-10 size-[26rem] rounded-full bg-[oklch(0.5_0.09_185)]/10 blur-3xl"
-        />
-
-        <div className="mx-auto w-full max-w-6xl px-5 pt-16 pb-14 sm:px-8 sm:pt-24">
-          <p className="mb-4 inline-flex items-center gap-2 text-sm font-medium tracking-[0.22em] text-[oklch(0.5_0.09_60)] uppercase">
-            <span className="h-px w-8 bg-[oklch(0.62_0.13_55)]" />
-            Rest easy, arrive anytime
-          </p>
-          <h1 className="max-w-3xl font-[family-name:var(--font-fraunces)] text-[2.75rem] leading-[1.03] font-semibold tracking-tight text-[oklch(0.22_0.02_60)] sm:text-6xl">
-            A warm room waiting, <span className="text-primary italic">whenever</span> you travel.
-          </h1>
-          <p className="text-muted-foreground mt-6 max-w-xl text-lg leading-relaxed">
-            Nightly stays and short day-use rooms in the heart of town. Check availability, reserve
-            with a small deposit, and settle the rest at the front desk when you arrive.
-          </p>
-
-          <div className="mt-9 max-w-3xl">
-            <SearchBar defaults={{ checkIn: sp.checkIn, checkOut: sp.checkOut }} />
-          </div>
-
-          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
-            {[
-              { icon: Clock, label: "24-hour front desk" },
-              { icon: ShieldCheck, label: "Reserve with a small deposit" },
-              { icon: MapPin, label: "Balance on arrival" },
-            ].map(({ icon: Icon, label }) => (
-              <span key={label} className="text-foreground/80 inline-flex items-center gap-2">
-                <span className="text-primary flex size-7 items-center justify-center rounded-full bg-[oklch(0.42_0.07_185)]/8">
-                  <Icon className="size-3.5" />
-                </span>
-                {label}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Results */}
-      <section className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8">
-        <div className="border-border mb-8 flex items-end justify-between gap-4 border-b pb-4">
-          <div>
-            <h2 className="font-[family-name:var(--font-fraunces)] text-3xl font-semibold tracking-tight">
-              {searched ? "Available for your dates" : "Our rooms"}
-            </h2>
-            <p className="text-muted-foreground mt-1.5 text-sm">
-              {searched
-                ? "Choose a room and reserve it in a couple of taps."
-                : "Thoughtfully kept rooms for every kind of traveler."}
+    <Screen
+      wide
+      hero={
+        <>
+          <PortalTopRow />
+          <div className="mt-6 md:mt-10">
+            <p className="text-sm font-medium text-blue-100">Rest easy, arrive anytime</p>
+            <h1 className="mt-1 text-[1.9rem] leading-[1.15] font-bold tracking-tight md:text-5xl">
+              A warm room waiting,
+              <br className="md:hidden" /> whenever you travel.
+            </h1>
+            <p className="mt-3 max-w-md text-[0.95rem] text-blue-100/90">
+              Nightly stays and short day-use rooms in the heart of town. Pick your dates, see what
+              is free, and reserve with a small deposit.
             </p>
           </div>
-          <span className="text-muted-foreground border-border shrink-0 rounded-full border px-3 py-1 text-xs font-medium">
-            {options.length} room {options.length === 1 ? "type" : "types"}
-          </span>
+          <div className="mt-5 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 text-xs font-medium text-blue-50">
+            <HeroChip icon={Clock}>24-hour front desk</HeroChip>
+            <HeroChip icon={Wallet}>
+              {Number.isFinite(deposit) && deposit > 0 ? `${deposit}% deposit` : "Small deposit"}
+            </HeroChip>
+            <HeroChip icon={ShieldCheck}>Balance on arrival</HeroChip>
+          </div>
+        </>
+      }
+      footer={<PortalFooter address={isSet(settings.inn_address) ? settings.inn_address : null} />}
+    >
+      <div className="grid gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-6">
+        <div className="md:col-start-1 md:row-start-1">
+          <SearchBar defaults={{ checkIn: sp.checkIn, checkOut: sp.checkOut }} />
         </div>
 
-        {options.length === 0 ? (
-          <p className="text-muted-foreground border-border rounded-2xl border border-dashed p-12 text-center">
-            No rooms match that search. Try different dates.
-          </p>
-        ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {options.map((option, i) => (
-              <RoomTypeCard
-                key={option.id}
-                option={option}
-                index={i}
-                checkIn={win.checkIn}
-                checkOut={win.checkOut}
-              />
-            ))}
+        <section
+          id="rooms"
+          className="scroll-mt-6 space-y-3 md:col-start-2 md:row-span-2 md:row-start-1"
+        >
+          <div className="flex items-end justify-between gap-3 px-1 pt-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-500">
+                {searched ? "Available for your dates" : "Our rooms"}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {searched
+                  ? `${windowLabel(win.checkIn, win.checkOut)}`
+                  : "Tonight, 1 PM → noon tomorrow"}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
+              {options.length} room {options.length === 1 ? "type" : "types"}
+            </span>
           </div>
-        )}
-      </section>
 
-      <FindUs
-        address={settings.inn_address}
-        lat={settings.inn_map_lat}
-        lng={settings.inn_map_lng}
-      />
-    </div>
+          {options.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-10 text-center ring-1 ring-slate-900/5">
+              <div className="grid size-14 place-items-center rounded-2xl bg-blue-50 text-blue-600">
+                <BedDouble className="size-7" />
+              </div>
+              <p className="text-base font-semibold text-slate-900">No rooms match that search</p>
+              <p className="max-w-xs text-[0.95rem] text-slate-600">Try different dates.</p>
+            </div>
+          ) : (
+            <ul className="grid gap-4 lg:grid-cols-2">
+              {options.map((option, i) => (
+                <li key={option.id}>
+                  <RoomTypeCard
+                    option={option}
+                    index={i}
+                    checkIn={win.checkIn}
+                    checkOut={win.checkOut}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <FindUs
+            address={settings.inn_address}
+            lat={settings.inn_map_lat}
+            lng={settings.inn_map_lng}
+          />
+        </section>
+
+        {/* After the rooms on a phone, so the rooms come straight after the search. */}
+        <div className="space-y-4 md:col-start-1 md:row-start-2">
+          <SectionTitle>How booking works</SectionTitle>
+          <ol className={cn(card, "divide-y divide-slate-100")}>
+            {[
+              {
+                icon: CalendarCheck2,
+                title: "Choose your dates",
+                text: "Check-in from 1 PM, out by noon.",
+              },
+              {
+                icon: BedDouble,
+                title: "Pick an available room",
+                text: "Only rooms free on your dates are bookable.",
+              },
+              {
+                icon: Upload,
+                title: "Pay the deposit & upload proof",
+                text: "GCash or bank. We confirm your booking.",
+              },
+            ].map((step, i) => (
+              <li key={step.title} className="flex items-center gap-4 p-4">
+                <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+                  <step.icon className="size-6" />
+                  <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-blue-600 text-[0.65rem] font-bold text-white ring-2 ring-white">
+                    {i + 1}
+                  </span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-slate-900">{step.title}</span>
+                  <span className="block text-sm text-slate-500">{step.text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </Screen>
   );
+}
+
+const labelFmt = innFormatter({ weekday: "short", month: "short", day: "numeric" });
+function windowLabel(checkIn: string, checkOut: string) {
+  const a = fromInnClock(checkIn);
+  const b = fromInnClock(checkOut);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return "";
+  return `${labelFmt.format(a)} → ${labelFmt.format(b)}`;
 }

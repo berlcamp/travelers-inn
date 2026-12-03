@@ -3,14 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Logo } from "@/components/brand/logo";
+import { Screen } from "@/components/brand/screen";
+import { card, heroPill } from "@/components/brand/styles";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -29,57 +25,59 @@ export default async function LoginPage({
   const errorMessage = error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.auth) : null;
 
   return (
-    <div className="flex flex-col gap-5">
-      <Card className="w-full overflow-hidden rounded-2xl border-border/80 shadow-xl shadow-primary/5">
-        <CardHeader className="items-center gap-3 pt-8 text-center">
-          <Image src="/logo-mark.png" alt="" width={128} height={128} className="mx-auto size-16" priority />
-          <div className="space-y-1.5">
-            <CardTitle className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold tracking-tight">
-              Bañares Traveler&apos;s Inn
-            </CardTitle>
-            <CardDescription className="text-muted-foreground">
-              Staff &amp; front-desk sign in
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 pb-2">
-          {errorMessage ? (
-            <div
-              role="alert"
-              className="border-destructive/30 bg-destructive/10 text-destructive space-y-1 rounded-lg border p-2.5 text-center text-xs"
-            >
-              <p>{errorMessage}</p>
-              {detail ? (
-                <p className="text-destructive/80 break-words font-mono text-[0.7rem] leading-snug">
-                  {detail}
-                </p>
-              ) : null}
+    <Screen
+      hero={
+        <>
+          <div className="flex h-16 items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <Logo tagline="Staff & front desk" />
             </div>
-          ) : null}
-          <GoogleSignInButton />
-          <div className="flex items-center gap-3 py-1">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-muted-foreground text-[0.7rem] font-medium uppercase tracking-[0.15em]">
-              Booking &amp; Reservations
-            </span>
-            <span className="h-px flex-1 bg-border" />
+            <Link href="/" className={cn(heroPill, "px-3 sm:px-4")} aria-label="Back to booking">
+              <ArrowLeft className="size-4" />
+              <span className="hidden sm:inline">Back to booking</span>
+            </Link>
           </div>
-        </CardContent>
-        <CardFooter className="justify-center pb-7">
-          <p className="text-muted-foreground inline-flex items-center gap-1.5 text-center text-xs">
-            <ShieldCheck className="size-3.5" />
-            Staff access is by invitation only.
-          </p>
-        </CardFooter>
-      </Card>
+          <div className="mt-6">
+            <p className="text-sm font-medium text-blue-100">Booking &amp; Reservations</p>
+            <h1 className="mt-1 text-[1.9rem] leading-[1.15] font-bold tracking-tight md:text-4xl">
+              Staff sign in
+            </h1>
+          </div>
+        </>
+      }
+    >
+      <div className={cn(card, "space-y-4 p-5 md:p-6")}>
+        <div className="flex items-center gap-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white shadow-md ring-1 ring-slate-200">
+            <Image src="/logo-mark.png" alt="" width={96} height={96} className="size-8" priority />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-semibold text-slate-900">Bañares Traveler&apos;s Inn</span>
+            <span className="block text-sm text-slate-500">Use your invited Google account</span>
+          </span>
+        </div>
 
-      <Link
-        href="/"
-        className="text-muted-foreground hover:text-foreground group mx-auto inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
-      >
-        <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-        Back to booking
-      </Link>
-    </div>
+        {errorMessage ? (
+          <div
+            role="alert"
+            className="space-y-1 rounded-2xl bg-red-50 p-3 text-center text-sm text-red-700 ring-1 ring-red-200"
+          >
+            <p>{errorMessage}</p>
+            {detail ? (
+              <p className="font-mono text-[0.7rem] leading-snug break-words text-red-600/80">
+                {detail}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <GoogleSignInButton />
+
+        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
+          <ShieldCheck className="size-3.5" />
+          Staff access is by invitation only.
+        </p>
+      </div>
+    </Screen>
   );
 }

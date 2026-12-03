@@ -42,7 +42,7 @@ export function FeedbackForm({ roomId }: { roomId: string }) {
         <div className="flex size-14 items-center justify-center rounded-full bg-rose-500/15 text-rose-600">
           <Heart className="size-7" />
         </div>
-        <h2 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold">
+        <h2 className="text-2xl font-bold tracking-tight">
           Thank you!
         </h2>
         <p className="text-muted-foreground text-sm">

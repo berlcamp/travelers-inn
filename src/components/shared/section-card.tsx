@@ -28,18 +28,18 @@ export function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card className={cn("border-border/60 gap-0 border shadow-sm ring-0", className)}>
+    <Card className={cn("gap-0", className)}>
       <CardHeader
         className={cn(
-          "flex flex-row flex-wrap items-baseline justify-between gap-2 border-b pb-4",
+          "flex flex-row flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-4",
           headerClassName
         )}
       >
-        <CardTitle className="text-muted-foreground flex items-center gap-2 text-sm font-semibold tracking-widest uppercase">
-          {Icon ? <Icon className="size-4" /> : null}
+        <CardTitle className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          {Icon ? <Icon className="size-4 text-blue-600" /> : null}
           {title}
         </CardTitle>
-        {aside ? <p className="text-muted-foreground text-xs">{aside}</p> : null}
+        {aside ? <p className="text-xs text-slate-500">{aside}</p> : null}
       </CardHeader>
       <CardContent className={cn("pt-4", contentClassName)}>{children}</CardContent>
     </Card>

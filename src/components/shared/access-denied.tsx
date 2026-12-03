@@ -22,9 +22,9 @@ export function AccessDenied({ requires }: { requires: UserRole[] }) {
   const opensFor = `It's open to ${list} accounts.`;
 
   return (
-    <div className="border-border/60 bg-card mx-auto flex max-w-lg flex-col items-center gap-3 rounded-xl border p-12 text-center shadow-sm">
-      <div className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-full">
-        <Lock className="size-5" />
+    <div className="mx-auto flex max-w-lg flex-col items-center gap-3 rounded-3xl bg-white px-6 py-10 text-center ring-1 ring-slate-900/5">
+      <div className="grid size-14 place-items-center rounded-2xl bg-blue-50 text-blue-600">
+        <Lock className="size-7" />
       </div>
       <p className="text-base font-semibold">This page isn&apos;t part of your access</p>
       <p className="text-muted-foreground max-w-sm text-sm">

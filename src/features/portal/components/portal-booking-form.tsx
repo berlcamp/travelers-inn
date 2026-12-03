@@ -148,25 +148,23 @@ export function PortalBookingForm({
 
   if (confirmed) {
     return (
-      <div className="border-border bg-card flex flex-col items-center gap-4 rounded-2xl border p-8 text-center">
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-8 text-center ring-1 ring-slate-900/5">
         <div className="flex size-14 items-center justify-center rounded-full bg-amber-500/15 text-amber-600">
           <ShieldCheck className="size-7" />
         </div>
         <div>
-          <h2 className="font-[family-name:var(--font-fraunces)] text-2xl font-semibold">
+          <h2 className="text-2xl font-bold tracking-tight">
             Reserved — we&apos;re verifying your payment
           </h2>
           <p className="text-muted-foreground mt-1 text-sm">
             {roomTypeName} · {tier?.label}
           </p>
         </div>
-        <div className="bg-muted/60 w-full rounded-xl p-4">
+        <div className="w-full rounded-2xl bg-blue-50 p-4 ring-1 ring-blue-100">
           <div className="text-muted-foreground text-xs tracking-wide uppercase">
             Your reference
           </div>
-          <div className="text-primary font-[family-name:var(--font-fraunces)] text-3xl font-semibold tracking-wide">
-            {confirmed.code}
-          </div>
+          <div className="text-primary text-3xl font-bold tracking-wide">{confirmed.code}</div>
         </div>
         <p className="text-muted-foreground text-sm">
           Your room is held. We&apos;ve received your proof of the {peso.format(confirmed.deposit)}{" "}
@@ -184,10 +182,8 @@ export function PortalBookingForm({
   // always wins, so a successful booking of the last room still shows the code.
   if (option.available <= 0) {
     return (
-      <div className="border-border bg-card flex flex-col items-center gap-4 rounded-2xl border p-8 text-center">
-        <h3 className="font-[family-name:var(--font-fraunces)] text-xl font-semibold">
-          Just booked out
-        </h3>
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-8 text-center ring-1 ring-slate-900/5">
+        <h3 className="text-xl font-bold tracking-tight">Just booked out</h3>
         <p className="text-muted-foreground text-sm">
           Sorry — {roomTypeName} has no rooms free for these dates. Try another room or time.
         </p>
@@ -213,10 +209,10 @@ export function PortalBookingForm({
                 type="button"
                 key={t.id}
                 onClick={() => setTierId(t.id)}
-                className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors ${
+                className={`flex min-h-14 cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:outline-none ${
                   active
-                    ? "border-primary ring-primary/30 bg-primary/5 ring-1"
-                    : "border-border hover:border-foreground/20"
+                    ? "border-blue-500 bg-blue-50 ring-1 ring-blue-200"
+                    : "border-slate-200 bg-white hover:bg-slate-50"
                 }`}
               >
                 <span className="text-sm font-medium">
@@ -241,7 +237,7 @@ export function PortalBookingForm({
             <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Duration
             </span>
-            <div className="border-border flex h-11 items-center rounded-lg border px-3 text-sm">
+            <div className="flex h-12 items-center rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold">
               {tier?.duration_hours} hours
             </div>
           </div>
@@ -256,7 +252,7 @@ export function PortalBookingForm({
       </div>
 
       {/* Price summary */}
-      <div className="bg-muted/50 flex flex-col gap-1 rounded-xl border p-4 text-sm">
+      <div className="flex flex-col gap-1 rounded-2xl bg-slate-50 p-4 text-sm ring-1 ring-slate-100">
         {priceError ? (
           <span className="text-destructive">{priceError}</span>
         ) : priceQuote && "total" in priceQuote ? (
@@ -307,7 +303,7 @@ export function PortalBookingForm({
       />
 
       {/* Deposit */}
-      <div className="border-border flex flex-col gap-3 rounded-xl border p-4">
+      <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-medium">Pay a deposit to reserve</span>
           <span className="text-primary text-xl font-semibold">{peso.format(deposit)}</span>
@@ -322,10 +318,10 @@ export function PortalBookingForm({
               type="button"
               key={m}
               onClick={() => form.setValue("method", m)}
-              className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+              className={`min-h-11 cursor-pointer rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:ring-4 focus-visible:ring-blue-200 focus-visible:outline-none ${
                 method === m
-                  ? "border-primary ring-primary/30 bg-primary/5 ring-1"
-                  : "border-border hover:border-foreground/20"
+                  ? "border-blue-500 bg-blue-50 ring-1 ring-blue-200"
+                  : "border-slate-200 bg-white hover:bg-slate-50"
               }`}
             >
               {m === "gcash" ? "GCash" : "Bank transfer"}
@@ -333,7 +329,7 @@ export function PortalBookingForm({
           ))}
         </div>
 
-        <div className="bg-muted/50 rounded-lg p-3 text-sm">
+        <div className="rounded-2xl bg-slate-50 p-3 text-sm ring-1 ring-slate-100">
           {method === "gcash" ? (
             <>
               <div className="text-muted-foreground text-xs">Send to GCash</div>
@@ -366,7 +362,7 @@ export function PortalBookingForm({
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
-            className="file:bg-muted file:text-foreground text-muted-foreground w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-2 file:text-sm file:font-medium"
+            className="text-muted-foreground w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-medium file:font-semibold file:text-blue-700"
             onChange={(e) => {
               setProofFile(e.target.files?.[0] ?? null);
               setProofError(null);
@@ -379,7 +375,12 @@ export function PortalBookingForm({
         </div>
       </div>
 
-      <Button type="submit" size="lg" disabled={pending || Boolean(priceError)} className="mt-1">
+      <Button
+        type="submit"
+        size="lg"
+        disabled={pending || Boolean(priceError)}
+        className="mt-1 h-14 w-full"
+      >
         {pending ? (
           "Submitting…"
         ) : (
@@ -413,7 +414,7 @@ function Stepper({
       <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
         {label}
       </span>
-      <div className="border-border flex h-11 items-center justify-between rounded-lg border px-2">
+      <div className="flex h-12 items-center justify-between rounded-2xl border border-slate-200 bg-white px-1.5">
         <Button
           type="button"
           variant="ghost"

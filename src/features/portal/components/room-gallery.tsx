@@ -50,7 +50,7 @@ export function RoomGallery({
               aria-label={`Show photo ${i + 1}`}
               aria-current={i === active}
               className={`size-16 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
-                i === active ? "border-primary" : "border-transparent hover:border-foreground/20"
+                i === active ? "border-primary" : "hover:border-foreground/20 border-transparent"
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

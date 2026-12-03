@@ -25,29 +25,32 @@ export default async function DashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="space-y-1">
-        <h1 className="text-foreground text-xl leading-tight font-bold tracking-tight">
+        <h1 className="text-2xl leading-tight font-bold tracking-tight text-slate-900">
           Welcome back, {firstName}
         </h1>
-        <p className="text-muted-foreground text-sm">Here&apos;s the front desk at a glance.</p>
+        <p className="text-[0.95rem] text-slate-500">Here&apos;s the front desk at a glance.</p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard
           label="Arrivals today"
           value={d.arrivalsToday.length}
           icon={CalendarArrowDown}
+          tone="bg-emerald-500"
           hint="Expected check-ins"
         />
         <StatCard
           label="Departures today"
           value={d.departuresToday.length}
           icon={CalendarArrowUp}
+          tone="bg-violet-500"
           hint="Expected check-outs"
         />
         <StatCard
           label="In-house"
           value={d.inHouse}
           icon={BedDouble}
+          tone="bg-sky-500"
           hint="Guests currently staying"
         />
         <StatCard
@@ -60,12 +63,14 @@ export default async function DashboardPage() {
           label="Revenue today"
           value={peso.format(d.revenueToday)}
           icon={TrendingUp}
+          tone="bg-emerald-600"
           hint="Payments recorded"
         />
         <StatCard
           label="Outstanding"
           value={peso.format(d.outstanding)}
           icon={Wallet}
+          tone="bg-amber-500"
           hint="Unpaid balance, active stays"
         />
       </div>

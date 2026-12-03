@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
-import { DM_Sans, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { Geist_Mono, Inter } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { NavProgress } from "@/components/layout/nav-progress";
 import { SITE_URL } from "@/lib/site";
 import { fallbackOgImage } from "@/lib/og-image";
 import "./globals.css";
@@ -9,25 +11,25 @@ import "./globals.css";
 // straight through, so the family only exists if next/font defines that exact
 // name here.
 //
-// Plus Jakarta Sans is the staff app's face — the same one bayugan-tracks uses,
-// so the two internal tools read as one system. DM Sans stays loaded under its
-// own variable because the public portal keeps it: `.force-light` aliases
-// --font-sans back to --font-dm-sans for that subtree (see globals.css).
-const jakartaSans = Plus_Jakarta_Sans({
+// Inter is the face of the car-rental project; staff app and portal now share
+// it, along with that project's blue banking-app look.
+const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
+export const viewport: Viewport = {
+  themeColor: "#071d4f",
+  viewportFit: "cover",
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -66,10 +68,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakartaSans.variable} ${dmSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
+        <Suspense>
+          <NavProgress />
+        </Suspense>
         <Providers>{children}</Providers>
       </body>
     </html>

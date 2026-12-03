@@ -20,18 +20,18 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Light by default rather than following the OS: `ThemeToggle` only ever
-          sets "light" or "dark", so nothing could put the app back into
-          "system" once a staff member touched it — `enableSystem` was only ever
-          reachable as the untouched default, and that default is now light. */}
+      {/* Light-only, like the car-rental app this look is shared with: the blue
+          hero + pale sheet is designed for one theme. `forcedTheme` also wins
+          over a "dark" left in localStorage by the old theme toggle. */}
       <ThemeProvider
         attribute="class"
         defaultTheme="light"
+        forcedTheme="light"
         enableSystem={false}
         disableTransitionOnChange
       >
         {children}
-        <Toaster richColors position="top-right" />
+        <Toaster richColors closeButton position="top-center" />
       </ThemeProvider>
     </QueryClientProvider>
   );
